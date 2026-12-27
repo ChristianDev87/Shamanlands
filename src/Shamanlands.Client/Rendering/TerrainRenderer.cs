@@ -1,12 +1,13 @@
 using Godot;
 using Shamanlands.Core.Buildings;
 using Shamanlands.Core.MapGeneration;
+using Shamanlands.Core.Scenery;
 using Shamanlands.Core.Terrain;
 
 namespace Shamanlands.Client.Rendering;
 
 /// <summary>
-/// Creates the scene nodes of the terrain. Poles mark the start positions of tribes without buildings.
+/// Creates the scene nodes of the terrain. Poles mark the start positions of tribes without buildings and stone circle.
 /// </summary>
 internal sealed class TerrainRenderer
 {
@@ -45,18 +46,26 @@ internal sealed class TerrainRenderer
         AddTerrain(_mapNode, map.Heightmap);
         foreach (StartPosition start in map.StartPositions)
         {
-            if (!HasBuildings(map, start.Tribe))
+            if (!HasObjects(map.Objects, start.Tribe))
             {
                 AddStartMarker(_mapNode, map.Heightmap, start.Cell, TribeColors[start.Tribe % TribeColors.Length]);
             }
         }
     }
 
-    private static bool HasBuildings(GameMap map, int tribe)
+    private static bool HasObjects(MapObjects objects, int tribe)
     {
-        foreach (Building building in map.Buildings)
+        foreach (Building building in objects.Buildings)
         {
             if (building.Tribe == tribe)
+            {
+                return true;
+            }
+        }
+
+        foreach (StoneCircle circle in objects.StoneCircles)
+        {
+            if (circle.Tribe == tribe)
             {
                 return true;
             }
@@ -73,8 +82,7 @@ internal sealed class TerrainRenderer
         {
             for (int x = 0; x < size; x += TerrainMeshBuilder.ChunkSize)
             {
-                Transform3D transform = new Transform3D(Basis.Identity, new Vector3(x, 0, y));
-                WrappedInstances.Add(parent, meshBuilder.BuildChunk(new Cell(x, y)), transform, size);
+                WrappedInstances.Add(parent, meshBuilder.BuildChunk(new Cell(x, y)), new Vector3(x, 0, y), size);
             }
         }
     }
@@ -92,6 +100,6 @@ internal sealed class TerrainRenderer
         };
         float terrainHeight = (float)heightmap.GetHeight(cell) / Heightmap.UnitsPerCell;
         Vector3 position = new Vector3(cell.X + 0.5f, terrainHeight + MarkerHeight / 2, cell.Y + 0.5f);
-        WrappedInstances.Add(parent, mesh, new Transform3D(Basis.Identity, position), heightmap.Grid.Size);
+        WrappedInstances.Add(parent, mesh, position, heightmap.Grid.Size);
     }
 }

@@ -4,6 +4,7 @@ using Shamanlands.Assets.Levels;
 using Shamanlands.Core.Buildings;
 using Shamanlands.Core.Common;
 using Shamanlands.Core.MapGeneration;
+using Shamanlands.Core.Scenery;
 using Shamanlands.Core.Terrain;
 using Shamanlands.Game;
 
@@ -16,10 +17,10 @@ public sealed class LevelFactoryTests
     {
         int[] heights = new int[LevelMap.Size * LevelMap.Size];
         heights[1] = LevelMap.HeightUnitsPerCell;
-        LevelMap levelMap = new LevelMap(heights, new ShamanSpawn[] { new ShamanSpawn(tribe: 2, x: 2688, y: 512) }, Array.Empty<BuildingSpawn>());
+        LevelMap levelMap = new LevelMap(heights, new ShamanSpawn[] { new ShamanSpawn(tribe: 2, x: 2688, y: 512) }, Array.Empty<BuildingSpawn>(), Array.Empty<TreeSpawn>());
         BuildingFactory buildingFactory = new BuildingFactory(Array.Empty<BuildingShape>(), new DeterministicRandom(1));
 
-        GameMap map = LevelFactory.ConvertMap(levelMap, buildingFactory);
+        GameMap map = LevelFactory.ConvertMap(levelMap, buildingFactory, levelNumber: 1);
 
         Assert.Equal(Heightmap.UnitsPerCell, map.Heightmap.GetHeight(new Cell(1, 0)));
         StartPosition start = Assert.Single(map.StartPositions);
@@ -32,7 +33,7 @@ public sealed class LevelFactoryTests
     {
         Grid grid = new Grid(8);
         StartPosition[] starts = { new StartPosition(0, new Cell(2, 3)), new StartPosition(1, new Cell(6, 6)) };
-        GameMap map = new GameMap(new Heightmap(grid, new int[grid.CellCount]), starts, Array.Empty<Building>());
+        GameMap map = new GameMap(new Heightmap(grid, new int[grid.CellCount]), starts, MapObjects.Empty);
 
         CameraPose camera = LevelFactory.CreateDefaultCamera(map);
 
@@ -46,7 +47,7 @@ public sealed class LevelFactoryTests
     {
         Grid grid = new Grid(8);
         StartPosition[] starts = { new StartPosition(1, new Cell(6, 6)) };
-        GameMap map = new GameMap(new Heightmap(grid, new int[grid.CellCount]), starts, Array.Empty<Building>());
+        GameMap map = new GameMap(new Heightmap(grid, new int[grid.CellCount]), starts, MapObjects.Empty);
 
         CameraPose camera = LevelFactory.CreateDefaultCamera(map);
 
@@ -81,7 +82,7 @@ public sealed class LevelFactoryTests
         for (int number = 1; number <= LevelFactory.CampaignLevelCount; number++)
         {
             GameMap map = LevelFactory.LoadCampaignLevel(installation, number).Map;
-            foreach (Building building in map.Buildings)
+            foreach (Building building in map.Objects.Buildings)
             {
                 buildingCount++;
                 foreach (Cell cell in building.Placement.Cells)
@@ -93,5 +94,41 @@ public sealed class LevelFactoryTests
         }
 
         Assert.Equal(593, buildingCount);
+    }
+
+    // Requires the original game, skipped on the build server
+    [Fact]
+    public void LoadCampaignLevel_InstalledGame_PlacesAllTreesAndStoneCircles()
+    {
+        GameInstallation? installation = GameInstallationLocator.Find();
+        Assert.SkipWhen(installation is null, "The original game is not installed.");
+
+        int treeCount = 0;
+        int circleCount = 0;
+        for (int number = 1; number <= LevelFactory.CampaignLevelCount; number++)
+        {
+            GameMap map = LevelFactory.LoadCampaignLevel(installation, number).Map;
+            treeCount += map.Objects.Trees.Count;
+            foreach (StoneCircle circle in map.Objects.StoneCircles)
+            {
+                circleCount++;
+                Assert.Equal(circle.Height, map.Heightmap.GetHeight(circle.Center));
+            }
+        }
+
+        Assert.Equal(2589, treeCount);
+        Assert.Equal(64, circleCount);
+    }
+
+    [Fact]
+    public void Generate_RandomMap_AddsStoneCircleForEachTribe()
+    {
+        Level level = LevelFactory.Generate(new MapGeneratorSettings(size: 128, tribeCount: 3, seed: 5, MapType.Hills));
+
+        Assert.Equal(3, level.Map.Objects.StoneCircles.Count);
+        foreach (StoneCircle circle in level.Map.Objects.StoneCircles)
+        {
+            Assert.Equal(0, level.Map.Heightmap.GetHeightRange(circle.Center));
+        }
     }
 }

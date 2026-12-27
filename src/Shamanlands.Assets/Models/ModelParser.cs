@@ -35,6 +35,9 @@ public static class ModelParser
     private const int MaxTile = 255;
     private const int ShadowTile = 22;
 
+    // The sign on the stones of a stone circle, followed by the same sign in the colors of the other tribes
+    private const int StoneSignTile = 194;
+
     /// <summary>Returns the number of models in a bank.</summary>
     public static int GetModelCount(ModelBank bank)
     {
@@ -45,8 +48,9 @@ public static class ModelParser
     /// <param name="bank">The model bank.</param>
     /// <param name="index">Index of the model that defines the faces.</param>
     /// <param name="poseIndex">Index of the model that defines the positions of the points.</param>
+    /// <param name="tribe">Index of the tribe whose color is used for the stones of a stone circle.</param>
     /// <exception cref="AssetException">A file is invalid.</exception>
-    public static Model Parse(ModelBank bank, int index, int poseIndex)
+    public static Model Parse(ModelBank bank, int index, int poseIndex, int tribe = 0)
     {
         ReadOnlySpan<byte> modelObject = GetRecord(bank.Objects, index, ObjectSize);
         ReadOnlySpan<byte> poseObject = GetRecord(bank.Objects, poseIndex, ObjectSize);
@@ -64,6 +68,11 @@ public static class ModelParser
         {
             ReadOnlySpan<byte> face = GetRecord(bank.Faces, i, FaceSize);
             int tile = BinaryPrimitives.ReadUInt16LittleEndian(face[TileOffset..]);
+            if (tile == StoneSignTile)
+            {
+                tile += tribe;
+            }
+
             Vector3[] corners = ParseCorners(bank.Faces, face, points);
             if (tile == FlameTile)
             {

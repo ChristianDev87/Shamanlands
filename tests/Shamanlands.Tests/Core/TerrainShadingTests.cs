@@ -1,11 +1,13 @@
 using Shamanlands.Core.Buildings;
+using Shamanlands.Core.MapGeneration;
+using Shamanlands.Core.Scenery;
 using Shamanlands.Core.Terrain;
 
 namespace Shamanlands.Tests.Core;
 
 public sealed class TerrainShadingTests
 {
-    private readonly TerrainShading _shading = new TerrainShading(CreatePeak(), Array.Empty<Building>());
+    private readonly TerrainShading _shading = new TerrainShading(CreatePeak(), MapObjects.Empty);
 
     [Theory]
     [InlineData(0, 0, 128)]
@@ -34,10 +36,31 @@ public sealed class TerrainShadingTests
         BuildingPlacement placement = new BuildingPlacement(0, 0, rotation: 0, new Cell[] { new Cell(1, 7) });
         Building building = new Building(BuildingType.GuardTower, tribe: 0, level: 0, style: 0, placement);
 
-        TerrainShading shading = new TerrainShading(CreatePeak(), new Building[] { building });
+        TerrainShading shading = new TerrainShading(
+            CreatePeak(),
+            new MapObjects(new Building[] { building }, Array.Empty<Tree>(), Array.Empty<StoneCircle>()));
 
         Assert.Equal(128 + 96, shading.GetShade(new Cell(1, 0)));
         Assert.Equal(128, shading.GetShade(new Cell(1, 7)));
+    }
+
+    [Fact]
+    public void GetShade_TreeAndStone_DarkenTheirCells()
+    {
+        Tree[] trees = { new Tree(species: 0, new Cell(6, 0), rotation: 0) };
+        StoneCircle[] circles = { new StoneCircle(tribe: 0, new Cell(4, 4), height: 0) };
+
+        TerrainShading shading = new TerrainShading(
+            CreateFlat(), new MapObjects(Array.Empty<Building>(), trees, circles));
+
+        Assert.Equal(128 + 96, shading.GetShade(new Cell(6, 1)));
+        Assert.Equal(128 + 64, shading.GetShade(new Cell(1, 5)));
+    }
+
+    private static Heightmap CreateFlat()
+    {
+        Grid grid = new Grid(8);
+        return new Heightmap(grid, new int[grid.CellCount]);
     }
 
     private static Heightmap CreatePeak()

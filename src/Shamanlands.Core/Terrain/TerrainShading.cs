@@ -1,4 +1,6 @@
 using Shamanlands.Core.Buildings;
+using Shamanlands.Core.MapGeneration;
+using Shamanlands.Core.Scenery;
 
 namespace Shamanlands.Core.Terrain;
 
@@ -10,26 +12,39 @@ public sealed class TerrainShading
 {
     private const int MaxValue = byte.MaxValue;
     private const int FlatShade = 128;
-    private const int BuildingShadow = 96;
+    private const int ObjectShadow = 96;
+    private const int StoneShadow = 64;
 
     // One height step of the original in our units
     private const int UnitsPerStep = 4;
 
     private readonly Heightmap _heightmap;
-    private readonly bool[] _isInShadow;
+    private readonly int[] _shadows;
 
-    /// <summary>Initializes the shading of a heightmap with buildings.</summary>
-    public TerrainShading(Heightmap heightmap, IReadOnlyList<Building> buildings)
+    /// <summary>Initializes the shading of a heightmap with the shadows of objects.</summary>
+    public TerrainShading(Heightmap heightmap, MapObjects objects)
     {
         _heightmap = heightmap;
-        _isInShadow = new bool[heightmap.Grid.CellCount];
-        foreach (Building building in buildings)
+        _shadows = new int[heightmap.Grid.CellCount];
+        foreach (StoneCircle circle in objects.StoneCircles)
+        {
+            foreach (Cell offset in StoneCircle.StoneOffsets)
+            {
+                SetShadow(circle.Center + offset, StoneShadow);
+            }
+        }
+
+        foreach (Building building in objects.Buildings)
         {
             foreach (Cell cell in building.Placement.Cells)
             {
-                // The shadow belongs to the lower left corner of the cell
-                _isInShadow[heightmap.Grid.GetIndex(cell + new Cell(0, 1))] = true;
+                SetShadow(cell, ObjectShadow);
             }
+        }
+
+        foreach (Tree tree in objects.Trees)
+        {
+            SetShadow(tree.Cell, ObjectShadow);
         }
     }
 
@@ -40,12 +55,7 @@ public sealed class TerrainShading
         int above = GetHeight(corner + new Cell(0, -1));
         int gradient = right + above - 2 * GetHeight(corner);
         int shade = Math.Clamp(FlatShade + gradient * 17 / 40, 0, MaxValue);
-        if (_isInShadow[_heightmap.Grid.GetIndex(corner)])
-        {
-            shade = Math.Min(shade + BuildingShadow, MaxValue);
-        }
-
-        return shade;
+        return Math.Min(shade + _shadows[_heightmap.Grid.GetIndex(corner)], MaxValue);
     }
 
     /// <summary>Returns the slope at a corner from 0 (flat) to 255, based on the four adjacent cells.</summary>
@@ -54,6 +64,12 @@ public sealed class TerrainShading
         int range = GetRange(corner) + GetRange(corner + new Cell(-1, 0)) +
             GetRange(corner + new Cell(0, -1)) + GetRange(corner + new Cell(-1, -1));
         return Math.Clamp(range * 11 / 200, 0, MaxValue);
+    }
+
+    private void SetShadow(Cell cell, int shadow)
+    {
+        // The shadow belongs to the lower left corner of the cell
+        _shadows[_heightmap.Grid.GetIndex(cell + new Cell(0, 1))] = shadow;
     }
 
     private int GetHeight(Cell corner)

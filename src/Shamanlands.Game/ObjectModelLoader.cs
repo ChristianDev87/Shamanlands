@@ -1,13 +1,21 @@
 using Shamanlands.Assets;
 using Shamanlands.Assets.Models;
 using Shamanlands.Core.Buildings;
+using Shamanlands.Core.Scenery;
 
 namespace Shamanlands.Game;
 
-/// <summary>Loads the models of buildings from the model bank of a level.</summary>
-public sealed class BuildingModelLoader
+/// <summary>Loads the models of buildings and scenery from the model bank of a level.</summary>
+public sealed class ObjectModelLoader
 {
-    // Model indices in a regular model bank. Each tribe has its own models
+    /// <summary>Index of the model for the stones of a stone circle.</summary>
+    public const int Stone = 30;
+
+    // Model indices in a regular model bank
+    private const int FirstTree = 13;
+    private const int LastTree = 18;
+
+    // Each tribe has its own buildings
     private const int FirstTower = 79;
     private const int FirstBoatHut = 83;
     private const int FirstAirshipHut = 87;
@@ -34,7 +42,7 @@ public sealed class BuildingModelLoader
 
     /// <summary>Initializes the loader.</summary>
     /// <exception cref="AssetException">A file is missing.</exception>
-    public BuildingModelLoader(GameInstallation installation, int modelBankIndex)
+    public ObjectModelLoader(GameInstallation installation, int modelBankIndex)
     {
         _loader = new ModelBankLoader(installation);
         _bank = _loader.Load(modelBankIndex);
@@ -81,10 +89,29 @@ public sealed class BuildingModelLoader
         }
     }
 
-    /// <summary>Loads a model by its index in a regular model bank.</summary>
-    /// <exception cref="AssetException">A file is missing or invalid.</exception>
-    public Model Load(int index)
+    /// <summary>Returns the index of a tree model.</summary>
+    public static int GetModelIndex(Tree tree)
     {
+        return FirstTree + tree.Species;
+    }
+
+    /// <summary>Returns whether a model is a tree.</summary>
+    public static bool IsTree(int index)
+    {
+        return index >= FirstTree && index <= LastTree;
+    }
+
+    /// <summary>Loads a model by its index in a regular model bank.</summary>
+    /// <param name="index">Index of the model.</param>
+    /// <param name="tribe">Index of the tribe whose color is used for the stones of a stone circle.</param>
+    /// <exception cref="AssetException">A file is missing or invalid.</exception>
+    public Model Load(int index, int tribe = 0)
+    {
+        if (index < FirstTower)
+        {
+            return ModelParser.Parse(_bank, index, index, tribe);
+        }
+
         int poseIndex = index;
         if (index == Vault)
         {

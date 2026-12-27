@@ -60,6 +60,23 @@ public sealed class LevelMapParserTests
     }
 
     [Fact]
+    public void Parse_Scenery_ReturnsOnlyTrees()
+    {
+        // Model, class, tribe, x, y, unused, angle. The second object is a stone head
+        byte[] tree = { 6, 5, 255, 0x00, 0x05, 0x00, 0x03, 0, 0, 0, 0x00, 0x04 };
+        byte[] head = { 9, 5, 255, 0x00, 0x05, 0x00, 0x03, 0, 0, 0, 0x00, 0x04 };
+        tree.CopyTo(_data, ObjectsOffset);
+        head.CopyTo(_data, ObjectsOffset + ObjectSize);
+
+        TreeSpawn spawn = Assert.Single(LevelMapParser.Parse(new AssetFile("test.dat", _data)).Trees);
+
+        Assert.Equal(6, spawn.Model);
+        Assert.Equal(2, spawn.Column);
+        Assert.Equal(126, spawn.Row);
+        Assert.Equal(2, spawn.Rotation);
+    }
+
+    [Fact]
     public void Parse_FileTooShort_ThrowsAssetException()
     {
         Assert.Throws<AssetException>(() => LevelMapParser.Parse(new AssetFile("test.dat", new byte[100])));

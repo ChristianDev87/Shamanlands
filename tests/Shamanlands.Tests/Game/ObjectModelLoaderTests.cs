@@ -6,7 +6,7 @@ using Shamanlands.Game;
 
 namespace Shamanlands.Tests.Game;
 
-public sealed class BuildingModelLoaderTests
+public sealed class ObjectModelLoaderTests
 {
     [Theory]
     [InlineData(BuildingType.GuardTower, 3, 0, 0, 82)]
@@ -17,7 +17,7 @@ public sealed class BuildingModelLoaderTests
     {
         BuildingPlacement placement = new BuildingPlacement(0, 0, 0, Array.Empty<Cell>());
 
-        Assert.Equal(expected, BuildingModelLoader.GetModelIndex(new Building(type, tribe, level, style, placement)));
+        Assert.Equal(expected, ObjectModelLoader.GetModelIndex(new Building(type, tribe, level, style, placement)));
     }
 
     // Requires the original game, skipped on the build server
@@ -30,10 +30,10 @@ public sealed class BuildingModelLoaderTests
         for (int number = 1; number <= LevelFactory.CampaignLevelCount; number++)
         {
             Level level = LevelFactory.LoadCampaignLevel(installation, number);
-            BuildingModelLoader loader = new BuildingModelLoader(installation, level.ModelBankIndex);
-            foreach (Building building in level.Map.Buildings)
+            ObjectModelLoader loader = new ObjectModelLoader(installation, level.ModelBankIndex);
+            foreach (Building building in level.Map.Objects.Buildings)
             {
-                Model model = loader.Load(BuildingModelLoader.GetModelIndex(building));
+                Model model = loader.Load(ObjectModelLoader.GetModelIndex(building));
 
                 float height = model.Opaque.Positions.Concat(model.Cutout.Positions).Max(position => position.Y);
                 Assert.InRange(height, 1.0f, 4.1f);

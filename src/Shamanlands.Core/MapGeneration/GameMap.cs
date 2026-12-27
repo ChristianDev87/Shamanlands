@@ -1,4 +1,3 @@
-using Shamanlands.Core.Buildings;
 using Shamanlands.Core.Terrain;
 
 namespace Shamanlands.Core.MapGeneration;
@@ -7,12 +6,11 @@ namespace Shamanlands.Core.MapGeneration;
 public sealed class GameMap
 {
     /// <summary>Initializes the game map.</summary>
-    public GameMap(
-        Heightmap heightmap, IReadOnlyList<StartPosition> startPositions, IReadOnlyList<Building> buildings)
+    public GameMap(Heightmap heightmap, IReadOnlyList<StartPosition> startPositions, MapObjects objects)
     {
         Heightmap = heightmap;
         StartPositions = startPositions;
-        Buildings = buildings;
+        Objects = objects;
     }
 
     /// <summary>Gets the terrain.</summary>
@@ -21,6 +19,6 @@ public sealed class GameMap
     /// <summary>Gets the start position of each tribe.</summary>
     public IReadOnlyList<StartPosition> StartPositions { get; }
 
-    /// <summary>Gets the buildings.</summary>
-    public IReadOnlyList<Building> Buildings { get; }
+    /// <summary>Gets the buildings and the scenery.</summary>
+    public MapObjects Objects { get; }
 }

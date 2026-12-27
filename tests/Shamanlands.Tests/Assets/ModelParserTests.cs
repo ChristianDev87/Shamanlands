@@ -67,6 +67,17 @@ public sealed class ModelParserTests
     }
 
     [Fact]
+    public void Parse_StoneSign_UsesTribeColor()
+    {
+        SetTile(194);
+
+        Model model = ModelParser.Parse(CreateBank(), index: 0, poseIndex: 0, tribe: 3);
+
+        // Tile 197 is in column 5 and row 24
+        Assert.Equal(new Vector2(160.5f / 256, 768.5f / 1024), model.Opaque.TextureCoordinates[0]);
+    }
+
+    [Fact]
     public void Parse_FlameTile_CreatesFlame()
     {
         SetTile(92);

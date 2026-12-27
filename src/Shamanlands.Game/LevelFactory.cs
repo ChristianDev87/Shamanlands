@@ -5,6 +5,7 @@ using Shamanlands.Assets.Themes;
 using Shamanlands.Core.Buildings;
 using Shamanlands.Core.Common;
 using Shamanlands.Core.MapGeneration;
+using Shamanlands.Core.Scenery;
 using Shamanlands.Core.Terrain;
 
 namespace Shamanlands.Game;
@@ -37,7 +38,8 @@ public static class LevelFactory
         LevelHeader header = LevelHeaderParser.Parse(installation.ReadFile($"levels/levl2{number:D3}.hdr"));
         IReadOnlyList<BuildingShape> shapes = BuildingShapeParser.Parse(installation.ReadFile("objects/SHAPES.DAT"));
         ulong seed = (ulong)number;
-        GameMap map = ConvertMap(levelMap, new BuildingFactory(shapes, new DeterministicRandom(seed)));
+        BuildingFactory buildingFactory = new BuildingFactory(shapes, new DeterministicRandom(seed));
+        GameMap map = ConvertMap(levelMap, buildingFactory, number);
         CameraPose camera = CreateCamera(header, map);
         return new Level(map, camera, header.ThemeIndex, header.ModelBankIndex, seed);
     }
@@ -45,13 +47,13 @@ public static class LevelFactory
     /// <summary>Generates a random level.</summary>
     public static Level Generate(MapGeneratorSettings settings)
     {
-        GameMap map = MapGenerator.Generate(settings);
+        GameMap map = AddStoneCircles(MapGenerator.Generate(settings));
         int themeIndex = (int)(settings.Seed * ThemeStep % TerrainTheme.Count);
         return new Level(map, CreateDefaultCamera(map), themeIndex, DefaultModelBankIndex, settings.Seed);
     }
 
     /// <summary>Converts the map of an original level.</summary>
-    public static GameMap ConvertMap(LevelMap levelMap, BuildingFactory buildingFactory)
+    public static GameMap ConvertMap(LevelMap levelMap, BuildingFactory buildingFactory, int levelNumber)
     {
         int[] heights = new int[levelMap.Heights.Count];
         for (int i = 0; i < heights.Length; i++)
@@ -62,11 +64,18 @@ public static class LevelFactory
         Heightmap heightmap = new Heightmap(new Grid(LevelMap.Size), heights);
 
         List<StartPosition> startPositions = new List<StartPosition>();
+        List<StoneCircle> stoneCircles = new List<StoneCircle>();
         foreach (ShamanSpawn shaman in levelMap.Shamans)
         {
             int x = shaman.X / LevelMap.PositionUnitsPerCell;
             int y = shaman.Y / LevelMap.PositionUnitsPerCell;
-            startPositions.Add(new StartPosition(shaman.Tribe, new Cell(x, y)));
+            Cell cell = new Cell(x, y);
+            startPositions.Add(new StartPosition(shaman.Tribe, cell));
+            int circleHeight = StoneCircleHeights.GetHeight(levelNumber, shaman.Tribe) * HeightScale;
+            if (circleHeight > 0)
+            {
+                stoneCircles.Add(new StoneCircle(shaman.Tribe, cell, circleHeight));
+            }
         }
 
         List<Building> buildings = new List<Building>();
@@ -75,7 +84,33 @@ public static class LevelFactory
             buildings.Add(buildingFactory.Create(spawn));
         }
 
-        return new GameMap(heightmap, startPositions, buildings);
+        List<Tree> trees = new List<Tree>();
+        foreach (TreeSpawn spawn in levelMap.Trees)
+        {
+            // The original counts models from 1 and rotations clockwise
+            trees.Add(new Tree(spawn.Model - 1, new Cell(spawn.Column, spawn.Row), (4 - spawn.Rotation) % 4));
+        }
+
+        return new GameMap(
+            StoneCircleLeveler.Apply(heightmap, stoneCircles, buildings),
+            startPositions,
+            new MapObjects(buildings, trees, stoneCircles));
+    }
+
+    private static GameMap AddStoneCircles(GameMap map)
+    {
+        List<StoneCircle> stoneCircles = new List<StoneCircle>();
+        foreach (StartPosition start in map.StartPositions)
+        {
+            int height = StoneCircleLeveler.ChooseHeight(map.Heightmap, start.Cell);
+            stoneCircles.Add(new StoneCircle(start.Tribe, start.Cell, height));
+        }
+
+        MapObjects objects = map.Objects;
+        return new GameMap(
+            StoneCircleLeveler.Apply(map.Heightmap, stoneCircles, objects.Buildings),
+            map.StartPositions,
+            new MapObjects(objects.Buildings, objects.Trees, stoneCircles));
     }
 
     /// <summary>
