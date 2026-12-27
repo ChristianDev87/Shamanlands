@@ -11,6 +11,8 @@ public sealed class CampaignMovementTests
 {
     private const int AttemptsPerLevel = 500;
     private const int MaxDistance = 20 * Heightmap.UnitsPerCell;
+    private const int GroupAttemptsPerLevel = 5;
+    private const int MaxGroupDistance = 7 * Heightmap.UnitsPerCell;
     private const int MaxTicks = 1500;
     private const int MaxArrivalDistance = 500;
     private const int MapWidth = 128 * Heightmap.UnitsPerCell;
@@ -57,6 +59,41 @@ public sealed class CampaignMovementTests
             Assert.Equal(PersonActivity.Standing, person.Activity);
             Assert.InRange(GetDistance(person.X, x), 0, MaxArrivalDistance);
             Assert.InRange(GetDistance(person.Y, y), 0, MaxArrivalDistance);
+        }
+    }
+
+    // Requires the original game, skipped on the build server
+    [Theory]
+    [MemberData(nameof(Levels))]
+    public void Enqueue_WholeTribe_ArrivesOrRefuses(int number)
+    {
+        GameInstallation? installation = GameInstallationLocator.Find();
+        Assert.SkipWhen(installation is null, "The original game is not installed.");
+
+        Level level = LevelFactory.LoadCampaignLevel(installation, number);
+        World world = new World(level.Map, level.Seed);
+        DeterministicRandom random = new DeterministicRandom(level.Seed);
+        List<Person> group = world.People.Where(person => person.Tribe == GameSession.PlayerTribe).ToList();
+        int[] ids = group.Select(person => person.Id).ToArray();
+        Assert.NotEmpty(group);
+
+        for (int i = 0; i < GroupAttemptsPerLevel; i++)
+        {
+            Person leader = group[random.Next(group.Count)];
+            int x = leader.X + random.Next(MaxDistance) - MaxDistance / 2;
+            int y = leader.Y + random.Next(MaxDistance) - MaxDistance / 2;
+            world.Enqueue(new WalkCommand(GameSession.PlayerTribe, ids, x, y));
+            for (int tick = 0; tick < MaxTicks; tick++)
+            {
+                world.Tick();
+            }
+
+            foreach (Person person in group.Where(person => person.Activity != PersonActivity.Refusing))
+            {
+                Assert.Equal(PersonActivity.Standing, person.Activity);
+                Assert.InRange(GetDistance(person.X, x), 0, MaxGroupDistance);
+                Assert.InRange(GetDistance(person.Y, y), 0, MaxGroupDistance);
+            }
         }
     }
 

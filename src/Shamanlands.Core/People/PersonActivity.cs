@@ -17,4 +17,7 @@ public enum PersonActivity
 
     /// <summary>Drinks the scooped water.</summary>
     Drinking,
+
+    /// <summary>Raises both arms because the destination cannot be reached.</summary>
+    Refusing,
 }

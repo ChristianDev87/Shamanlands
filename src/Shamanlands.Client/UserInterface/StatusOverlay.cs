@@ -11,7 +11,9 @@ internal sealed class StatusOverlay
 
     private const string Controls =
         "1 bis 5: Zufallskarte     N / B: nächste / vorige     G: Größe     T: Stämme     M: Karten des Originals\n" +
-        "Pfeile: bewegen und drehen, mit Strg seitlich     + / - oder Mausrad: Ansicht     Mausrand: schieben\n" +
+        "Pfeile: bewegen und drehen, mit Strg seitlich     + / - oder Mausrad: Ansicht     Eingabe: Planet\n" +
+        "Linksklick: auswählen oder losschicken     Ziehen: mehrere auswählen     Rechtsklick: Auswahl aufheben\n" +
+        "Mausrand: schieben     Mittlere Maustaste: drehen     " +
         "O: Ordner des Originals     Esc: beenden";
 
     private const string MissingInstallation =

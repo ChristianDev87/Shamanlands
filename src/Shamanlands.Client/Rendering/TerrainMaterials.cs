@@ -125,6 +125,9 @@ internal sealed class TerrainMaterials
     private static void SetDrawDistance(ShaderMaterial material)
     {
         material.SetShaderParameter("draw_distance", DrawDistance.Maximum);
+        material.SetShaderParameter("slope_behind_horizon", WorldCurvature.SlopeBehindHorizon);
+        material.SetShaderParameter("sink_range", WorldCurvature.SinkRange);
+        material.SetShaderParameter("sink_depth", WorldCurvature.SinkDepth);
     }
 
     private void SetSurfaceParameter(string name, Variant value)

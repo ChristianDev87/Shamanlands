@@ -70,6 +70,21 @@ internal sealed class PathFinder
     /// </summary>
     public PathField? Find(Cell start, Cell goal)
     {
+        PathField? path = Find(new Cell[] { start }, goal);
+        if (path is null || path.GetCost(start) == PathField.Unreachable)
+        {
+            return null;
+        }
+
+        return path;
+    }
+
+    /// <summary>
+    /// Finds the paths from several cells to the same goal. Returns <see langword="null"/> if the goal has no footing.
+    /// The cost of a start is <see cref="PathField.Unreachable"/> if there is no path from it.
+    /// </summary>
+    public PathField? Find(IReadOnlyList<Cell> starts, Cell goal)
+    {
         if (!_terrain.HasFooting(goal))
         {
             return null;
@@ -78,10 +93,15 @@ internal sealed class PathFinder
         int[] costs = new int[_grid.CellCount];
         Array.Fill(costs, PathField.Unreachable);
         Open(costs, goal, 0);
-        int startIndex = _grid.GetIndex(start);
+        int reachedCount = 0;
         for (int cost = 0; _openCount > 0; cost++)
         {
-            if (costs[startIndex] < cost - ExtraCost)
+            while (reachedCount < starts.Count && costs[_grid.GetIndex(starts[reachedCount])] < cost - ExtraCost)
+            {
+                reachedCount++;
+            }
+
+            if (reachedCount == starts.Count)
             {
                 break;
             }
@@ -90,11 +110,6 @@ internal sealed class PathFinder
         }
 
         Clear();
-        if (costs[startIndex] == PathField.Unreachable)
-        {
-            return null;
-        }
-
         return new PathField(_grid, costs);
     }
 

@@ -2,7 +2,7 @@ using Godot;
 using Shamanlands.Assets.Sprites;
 using Shamanlands.Core.MapGeneration;
 using Shamanlands.Core.Scenery;
-using Shamanlands.Core.Simulation;
+using Shamanlands.Game;
 
 namespace Shamanlands.Client.Rendering;
 
@@ -36,14 +36,14 @@ internal sealed class SpriteRenderer
     }
 
     /// <summary>Replaces the displayed people and plants.</summary>
-    public void SetWorld(World world, SpriteLoader loader)
+    public void SetSession(GameSession session, SpriteLoader loader)
     {
         Clear();
         _spritesNode = new Node3D();
         _window.AddChild(_spritesNode);
 
-        _personRenderer = new PersonRenderer(_spritesNode, _materials, loader, world.People, world.Map.Heightmap);
-        AddPlants(_spritesNode, world.Map, loader);
+        _personRenderer = new PersonRenderer(_spritesNode, _materials, loader, session);
+        AddPlants(_spritesNode, session.World.Map, loader);
     }
 
     /// <summary>Updates the people.</summary>

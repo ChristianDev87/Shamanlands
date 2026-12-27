@@ -67,6 +67,12 @@ public sealed class Person
     /// <summary>Gets or sets a counter that rises while the person makes no progress and falls again otherwise.</summary>
     internal int BlockedTicks { get; set; }
 
+    /// <summary>Gets or sets the smallest distance to the destination so far.</summary>
+    internal int ClosestDistance { get; set; }
+
+    /// <summary>Gets or sets the ticks near the destination in which the person did not get closer.</summary>
+    internal int TicksWithoutProgress { get; set; }
+
     /// <summary>Gets or sets the ticks until the current pastime ends.</summary>
     internal int IdleTicks { get; set; }
 

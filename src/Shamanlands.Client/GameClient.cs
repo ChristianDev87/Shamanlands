@@ -6,9 +6,9 @@ using Shamanlands.Assets.Sprites;
 using Shamanlands.Assets.Themes;
 using Shamanlands.Client.Assets;
 using Shamanlands.Client.Cameras;
+using Shamanlands.Client.Controls;
 using Shamanlands.Client.Rendering;
 using Shamanlands.Client.UserInterface;
-using Shamanlands.Core.Simulation;
 using Shamanlands.Game;
 
 namespace Shamanlands.Client;
@@ -26,6 +26,8 @@ public sealed class GameClient
     private readonly SkyRenderer _skyRenderer;
     private readonly GlobeRenderer _globeRenderer;
     private readonly CameraController _camera;
+    private readonly GameCursor _cursor = new GameCursor();
+    private readonly SelectionController _selectionController;
     private readonly StatusOverlay _statusOverlay;
     private readonly InstallationDialog _installationDialog;
     private readonly CloudMotion _clouds = new CloudMotion();
@@ -46,6 +48,7 @@ public sealed class GameClient
         _skyRenderer = new SkyRenderer(window);
         _camera = new CameraController(window);
         _globeRenderer = new GlobeRenderer(window, _materials);
+        _selectionController = new SelectionController(window, _camera, new GroundAreaRenderer(_materials), _cursor);
         _statusOverlay = new StatusOverlay(window);
         _installationDialog = new InstallationDialog(window);
         _installationDialog.InstallationSelected += OnInstallationSelected;
@@ -71,7 +74,10 @@ public sealed class GameClient
         }
 
         float deltaTime = (float)frameTime.TotalSeconds;
+        _camera.IsEdgeScrollingEnabled = !_selectionController.IsDragging;
         _camera.Update(deltaTime);
+        _selectionController.IsEnabled = _camera.GlobeTransition == 0 && !_installationDialog.IsOpen;
+        _selectionController.Update(frameTime);
         _materials.SetCamera(_camera.Target, _camera.Curvature, _camera.HorizonDistance);
 
         Vector2I windowSize = _window.Size;
@@ -90,6 +96,7 @@ public sealed class GameClient
         }
 
         _camera.HandleInput(inputEvent);
+        _selectionController.HandleInput(inputEvent);
         if (inputEvent is not InputEventKey { Pressed: true, Echo: false } keyEvent)
         {
             return;
@@ -155,24 +162,28 @@ public sealed class GameClient
         _materials.SetTheme(theme);
         _skyRenderer.SetTextures(theme.Sky);
         _terrainRenderer.SetMap(level.Map);
-        ShowObjects(level, _session.World);
+        ShowObjects(level, _session);
+        _selectionController.SetSession(_session, new WorldProjection(_camera, level.Map.Heightmap));
         _camera.SetPose(level.StartCamera, level.Map.Heightmap.Grid.Size);
         _clouds.Reset();
     }
 
-    private void ShowObjects(Level level, World world)
+    private void ShowObjects(Level level, GameSession session)
     {
         if (_installation is null)
         {
             _objectRenderer.Clear();
             _spriteRenderer.Clear();
+            _cursor.Clear();
             return;
         }
 
         ModelTexture texture = new ModelTextureLoader(_installation).Load(level.ThemeIndex);
         ObjectModelLoader modelLoader = new ObjectModelLoader(_installation, level.ModelBankIndex);
         _objectRenderer.SetObjects(level.Map, modelLoader, texture);
-        _spriteRenderer.SetWorld(world, new SpriteLoader(_installation, level.ThemeIndex));
+        SpriteLoader spriteLoader = new SpriteLoader(_installation, level.ThemeIndex);
+        _spriteRenderer.SetSession(session, spriteLoader);
+        _cursor.Load(spriteLoader, _window.Size.Y);
     }
 
     private TerrainTheme LoadTheme(int index)

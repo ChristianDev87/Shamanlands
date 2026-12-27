@@ -17,6 +17,7 @@ internal sealed class SpriteAtlasBuilder
 
     private readonly SpriteLoader _loader;
     private readonly List<byte[]> _cells = new List<byte[]>();
+    private readonly List<byte> _sizes = new List<byte>();
 
     /// <summary>Initializes an empty atlas.</summary>
     public SpriteAtlasBuilder(SpriteLoader loader)
@@ -24,10 +25,19 @@ internal sealed class SpriteAtlasBuilder
         _loader = loader;
     }
 
-    /// <summary>Adds the image of a person. Returns the index of its cell.</summary>
-    public int AddPerson(Sprite sprite)
+    private int RowCount
     {
-        _cells.Add(_loader.ConvertToRgba(sprite));
+        get
+        {
+            return Math.Max((_cells.Count + Columns - 1) / Columns, 1);
+        }
+    }
+
+    /// <summary>Adds the image of a person. Returns the index of its cell.</summary>
+    public int AddPerson(AnimationFrame frame)
+    {
+        _cells.Add(_loader.ConvertToRgba(frame.Image));
+        AddSize(frame.Width, frame.Height);
         return _cells.Count - 1;
     }
 
@@ -49,13 +59,22 @@ internal sealed class SpriteAtlasBuilder
         }
 
         _cells.Add(cell);
+        AddSize(sprite.Width, sprite.Height);
         return _cells.Count - 1;
+    }
+
+    /// <summary>Creates a texture with one pixel per cell that contains the width (r) and height (g) of its image.</summary>
+    public ImageTexture BuildSizes()
+    {
+        byte[] pixels = new byte[RowCount * Columns * 2];
+        _sizes.CopyTo(pixels);
+        return TextureFactory.Create(pixels, Columns, RowCount, Image.Format.Rg8);
     }
 
     /// <summary>Creates the texture.</summary>
     public ImageTexture Build()
     {
-        int rowCount = Math.Max((_cells.Count + Columns - 1) / Columns, 1);
+        int rowCount = RowCount;
         byte[] pixels = new byte[rowCount * Columns * CellSize * RowSize];
         for (int i = 0; i < _cells.Count; i++)
         {
@@ -67,5 +86,11 @@ internal sealed class SpriteAtlasBuilder
         }
 
         return TextureFactory.Create(pixels, Columns * CellSize, rowCount * CellSize, Image.Format.Rgba8);
+    }
+
+    private void AddSize(int width, int height)
+    {
+        _sizes.Add((byte)width);
+        _sizes.Add((byte)height);
     }
 }

@@ -12,6 +12,7 @@ public sealed class SpriteLoader
 
     private readonly AnimationBank _animationBank;
     private readonly AssetFile _effectSprites;
+    private readonly AssetFile _cursorSprites;
     private readonly Palette _palette;
 
     /// <summary>Initializes the loader for the colors of a terrain theme.</summary>
@@ -24,12 +25,13 @@ public sealed class SpriteLoader
             frames: installation.ReadFile("data/vfra-0.ani"),
             elements: installation.ReadFile("data/vele-0.ani"));
         _effectSprites = installation.ReadFile("data/hfx0-0.dat");
+        _cursorSprites = installation.ReadFile("data/point0-0.dat");
         _palette = new Palette(installation.ReadFile($"data/pal0-{ThemeId.FromIndex(themeIndex)}.dat"));
     }
 
     /// <summary>Loads the images of a person in one direction.</summary>
     /// <exception cref="AssetException">A file is invalid.</exception>
-    public IReadOnlyList<Sprite> LoadAnimation(int animation, int direction, PersonEquipment equipment, int tribe)
+    public IReadOnlyList<AnimationFrame> LoadAnimation(int animation, int direction, PersonEquipment equipment, int tribe)
     {
         return PersonAnimationParser.Parse(_animationBank, animation, direction, equipment, tribe);
     }
@@ -39,6 +41,13 @@ public sealed class SpriteLoader
     public Sprite LoadEffectSprite(int index)
     {
         return SpriteParser.Parse(_effectSprites, index);
+    }
+
+    /// <summary>Loads an image of the mouse cursor.</summary>
+    /// <exception cref="AssetException">The file is invalid.</exception>
+    public Sprite LoadCursorSprite(int index)
+    {
+        return SpriteParser.Parse(_cursorSprites, index);
     }
 
     /// <summary>Converts a sprite to RGBA pixels. Shadows are black with <see cref="ShadowAlpha"/>.</summary>

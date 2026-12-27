@@ -8,18 +8,18 @@ uniform float draw_distance = 26.0;
 
 // The original stops drawing the sea at the horizon. Here the surface bends down more steeply behind it instead, which
 // gives the same horizon without a visible edge
-const float SLOPE_BEHIND_HORIZON = 6.0;
+uniform float slope_behind_horizon = 6.0;
 
 // Distant mountains sink below the horizon before they reach the draw distance
-const float SINK_RANGE = 8.0;
-const float SINK_DEPTH = 8.0;
+uniform float sink_range = 8.0;
+uniform float sink_depth = 8.0;
 
 // Returns the additional drop behind the horizon, which does not exist in the original
 float get_drop_behind_horizon(vec2 position) {
 	float distance_to_target = distance(position, camera_target.xz);
 	float distance_behind_horizon = max(distance_to_target - horizon_distance, 0.0);
-	float sink = smoothstep(draw_distance - SINK_RANGE, draw_distance, distance_to_target);
-	return SLOPE_BEHIND_HORIZON * distance_behind_horizon * curvature + sink * SINK_DEPTH;
+	float sink = smoothstep(draw_distance - sink_range, draw_distance, distance_to_target);
+	return slope_behind_horizon * distance_behind_horizon * curvature + sink * sink_depth;
 }
 
 float get_drop(vec2 position) {

@@ -20,10 +20,10 @@ public sealed class SpriteLoaderTests
         Assert.Equal(frameCount, loader.LoadAnimation(animation, direction: 0, equipment, tribe: 0).Count);
         for (int direction = 0; direction < PersonAnimationParser.DirectionCount; direction++)
         {
-            foreach (Sprite image in loader.LoadAnimation(animation, direction, equipment, tribe: 0))
+            foreach (AnimationFrame frame in loader.LoadAnimation(animation, direction, equipment, tribe: 0))
             {
-                Assert.InRange(image.PixelKinds.Count(kind => kind == PixelKind.Opaque), 100, 1000);
-                Assert.Contains(PixelKind.Shadow, image.PixelKinds);
+                Assert.InRange(frame.Image.PixelKinds.Count(kind => kind == PixelKind.Opaque), 100, 1000);
+                Assert.Contains(PixelKind.Shadow, frame.Image.PixelKinds);
             }
         }
     }

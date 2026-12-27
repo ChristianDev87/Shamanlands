@@ -7,10 +7,10 @@ namespace Shamanlands.Core.Navigation;
 /// <summary>Moves all people by one step per tick.</summary>
 internal sealed class MovementSystem
 {
-    private const int UnitsPerCell = Heightmap.UnitsPerCell;
+    /// <summary>Below this path cost people try to walk straight to their destination.</summary>
+    public const int NearCost = 45;
 
-    // Below this path cost people try to walk straight to their destination
-    private const int NearCost = 45;
+    private const int UnitsPerCell = Heightmap.UnitsPerCell;
 
     // Distance at which a destination is reached
     private const int ArrivalDistance = 90;
@@ -18,6 +18,9 @@ internal sealed class MovementSystem
     // Ticks without progress after which people are satisfied with their position
     private const int MaxBlockedTicksInGoalCell = 3;
     private const int MaxBlockedTicks = 40;
+
+    // Twice the time of a walk through the area near the destination
+    private const int MaxTicksWithoutProgress = 80;
 
     // Not even pushed people move further in one tick
     private const int MaxStepLength = 358;
@@ -45,19 +48,27 @@ internal sealed class MovementSystem
     {
         int destinationX = _terrain.Wrap(x);
         int destinationY = _terrain.Wrap(y);
-        Cell start = FindExit(WalkableTerrain.GetCell(person.X, person.Y));
+        Cell start = _terrain.FindExit(WalkableTerrain.GetCell(person.X, person.Y));
         PathField? path = _pathFinder.Find(start, WalkableTerrain.GetCell(destinationX, destinationY));
         if (path is null)
         {
             return false;
         }
 
+        Start(person, path, destinationX, destinationY);
+        return true;
+    }
+
+    /// <summary>Starts a walk on a known path.</summary>
+    public static void Start(Person person, PathField path, int destinationX, int destinationY)
+    {
         person.Path = path;
         person.DestinationX = destinationX;
         person.DestinationY = destinationY;
         person.BlockedTicks = 0;
+        person.ClosestDistance = int.MaxValue;
+        person.TicksWithoutProgress = 0;
         person.Activity = PersonActivity.Walking;
-        return true;
     }
 
     /// <summary>Moves all people. Everybody decides based on the positions at the start of the tick.</summary>
@@ -140,7 +151,7 @@ internal sealed class MovementSystem
     {
         Cell to = WalkableTerrain.GetCell(x, y);
 
-        return _terrain.CanStep(from, to) || _terrain.HasFooting(x, y) || (IsTrapped(from) && IsTrapped(to));
+        return _terrain.CanStep(from, to) || _terrain.HasFooting(x, y) || (_terrain.IsTrapped(from) && _terrain.IsTrapped(to));
     }
 
     private void UpdateBlockedTicks(Person person, int speed)
@@ -163,14 +174,20 @@ internal sealed class MovementSystem
     private Direction GetWalkingDirection(Person person, PathField path, Cell cell, out int maxDistance)
     {
         maxDistance = int.MaxValue;
-        if (IsTrapped(cell))
+        if (_terrain.IsTrapped(cell))
         {
-            return GetDirectionToCenter(person, FindExit(cell));
+            return GetDirectionToCenter(person, _terrain.FindExit(cell));
         }
 
         Cell step = FindBestStep(path, person, cell);
         bool isInLastCell = step == new Cell(0, 0);
         bool isNear = path.GetCost(cell) < NearCost;
+        if (isNear && !IsGettingCloser(person))
+        {
+            person.Path = null;
+            return Direction.None;
+        }
+
         if (isNear && (isInLastCell ||
             _terrain.IsLineClear(person.X, person.Y, person.DestinationX, person.DestinationY)))
         {
@@ -192,11 +209,35 @@ internal sealed class MovementSystem
         return Direction.FromStep(step.X, step.Y);
     }
 
+    /// <summary>
+    /// Returns whether a walk near the destination still makes sense. In a crowd the last steps can be impossible.
+    /// </summary>
+    private bool IsGettingCloser(Person person)
+    {
+        int distance = GetDistanceToDestination(person);
+        if (distance < person.ClosestDistance)
+        {
+            person.ClosestDistance = distance;
+            person.TicksWithoutProgress = 0;
+            return true;
+        }
+
+        person.TicksWithoutProgress++;
+        return person.TicksWithoutProgress <= MaxTicksWithoutProgress;
+    }
+
+    private int GetDistanceToDestination(Person person)
+    {
+        long offsetX = _terrain.GetOffset(person.X, person.DestinationX);
+        long offsetY = _terrain.GetOffset(person.Y, person.DestinationY);
+        return (int)IntMath.Sqrt(offsetX * offsetX + offsetY * offsetY);
+    }
+
     private Direction GetDirectionToDestination(Person person, bool isInLastCell, out int maxDistance)
     {
         int offsetX = _terrain.GetOffset(person.X, person.DestinationX);
         int offsetY = _terrain.GetOffset(person.Y, person.DestinationY);
-        maxDistance = (int)IntMath.Sqrt((long)offsetX * offsetX + (long)offsetY * offsetY);
+        maxDistance = GetDistanceToDestination(person);
         int maxBlockedTicks = MaxBlockedTicks;
         if (isInLastCell)
         {
@@ -305,41 +346,5 @@ internal sealed class MovementSystem
         int speed = WalkSpeed.Get(person);
         int slope = _terrain.GetSlope(cell, direction.X, direction.Y);
         return Math.Max(speed * (WalkableTerrain.SlopeLimit - slope) / WalkableTerrain.SlopeLimit, MinSpeed);
-    }
-
-    /// <summary>
-    /// Returns whether people only leave the cell. Some of the original levels start with people inside of buildings or
-    /// in shallow water.
-    /// </summary>
-    private bool IsTrapped(Cell cell)
-    {
-        return _terrain.IsOccupied(cell) || !_terrain.Heightmap.IsLand(cell);
-    }
-
-    /// <summary>Returns the cell itself or, if people can only leave it, the nearest cell with footing.</summary>
-    private Cell FindExit(Cell cell)
-    {
-        const int Radius = 5;
-        if (!IsTrapped(cell))
-        {
-            return cell;
-        }
-
-        Cell nearest = cell;
-        int nearestDistance = int.MaxValue;
-        for (int y = -Radius; y <= Radius; y++)
-        {
-            for (int x = -Radius; x <= Radius; x++)
-            {
-                int distance = x * x + y * y;
-                if (distance < nearestDistance && _terrain.HasFooting(cell + new Cell(x, y)))
-                {
-                    nearestDistance = distance;
-                    nearest = cell + new Cell(x, y);
-                }
-            }
-        }
-
-        return nearest;
     }
 }
