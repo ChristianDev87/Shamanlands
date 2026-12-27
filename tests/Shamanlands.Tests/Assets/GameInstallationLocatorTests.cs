@@ -21,6 +21,7 @@ public sealed class GameInstallationLocatorTests : IDisposable
         GameInstallation? installation = GameInstallationLocator.Open(_files.Directory);
 
         Assert.NotNull(installation);
+        Assert.Equal(Path.Combine(_files.Directory, subdirectory), installation.RootDirectory);
         Assert.Equal(new byte[] { 1, 2 }, installation.ReadFile("data/VCONFIG0.DAT").Data);
     }
 

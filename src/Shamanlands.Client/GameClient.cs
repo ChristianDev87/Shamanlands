@@ -24,6 +24,7 @@ public sealed class GameClient
     private readonly GlobeRenderer _globeRenderer;
     private readonly CameraController _camera;
     private readonly StatusOverlay _statusOverlay;
+    private readonly InstallationDialog _installationDialog;
     private readonly CloudMotion _clouds = new CloudMotion();
     private readonly LevelSelection _levelSelection = new LevelSelection();
 
@@ -42,9 +43,16 @@ public sealed class GameClient
         _camera = new CameraController(window);
         _globeRenderer = new GlobeRenderer(window, _materials);
         _statusOverlay = new StatusOverlay(window);
+        _installationDialog = new InstallationDialog(window);
+        _installationDialog.InstallationSelected += OnInstallationSelected;
         _window.WindowInput += OnWindowInput;
 
-        UseInstallation(InstallationSettings.FindInstallation());
+        UseInstallation(InstallationSettings.LoadInstallation());
+        if (_installation is null)
+        {
+            _installationDialog.Show(GameInstallationLocator.Find());
+        }
+
         Update(TimeSpan.Zero);
     }
 
@@ -71,6 +79,11 @@ public sealed class GameClient
 
     private void OnWindowInput(InputEvent inputEvent)
     {
+        if (_installationDialog.IsOpen)
+        {
+            return;
+        }
+
         _camera.HandleInput(inputEvent);
         if (inputEvent is not InputEventKey { Pressed: true, Echo: false } keyEvent)
         {
@@ -83,7 +96,7 @@ public sealed class GameClient
         }
         else if (keyEvent.Keycode == Key.O)
         {
-            ShowInstallationDialog();
+            _installationDialog.SelectDirectory();
         }
         else if (_levelSelection.HandleKey(keyEvent.Keycode))
         {
@@ -166,34 +179,9 @@ public sealed class GameClient
         return loader.Load(index);
     }
 
-    private void ShowInstallationDialog()
+    private void OnInstallationSelected(GameInstallation installation)
     {
-        DisplayServer.FileDialogShow(
-            title: "Ordner von Populous: The Beginning auswählen",
-            currentDirectory: "",
-            fileName: "",
-            showHidden: false,
-            mode: DisplayServer.FileDialogMode.OpenDir,
-            filters: Array.Empty<string>(),
-            callback: Callable.From<bool, string[], int>(OnInstallationDialogClosed));
-    }
-
-    private void OnInstallationDialogClosed(bool isConfirmed, string[] selectedPaths, int selectedFilter)
-    {
-        if (!isConfirmed || selectedPaths.Length == 0)
-        {
-            return;
-        }
-
-        string directory = selectedPaths[0];
-        GameInstallation? installation = GameInstallationLocator.Open(directory);
-        if (installation is null)
-        {
-            _statusOverlay.ShowError($"In diesem Ordner ist Populous: The Beginning nicht: {directory}");
-            return;
-        }
-
-        InstallationSettings.SaveDirectory(directory);
+        InstallationSettings.SaveInstallation(installation);
         UseInstallation(installation);
     }
 }

@@ -9,13 +9,14 @@ public sealed class GameInstallation
         MatchCasing = MatchCasing.CaseInsensitive,
     };
 
-    private readonly string _directory;
-
     /// <summary>Initializes access to the installation in a directory.</summary>
     public GameInstallation(string directory)
     {
-        _directory = directory;
+        RootDirectory = directory;
     }
+
+    /// <summary>Gets the installation directory.</summary>
+    public string RootDirectory { get; }
 
     /// <summary>Returns whether a file exists. The name is relative to the installation directory.</summary>
     public bool FileExists(string name)
@@ -40,13 +41,13 @@ public sealed class GameInstallation
     /// <summary>Returns the path of a file, regardless of upper and lower case.</summary>
     private string GetPath(string name)
     {
-        string path = Path.Combine(_directory, name);
+        string path = Path.Combine(RootDirectory, name);
         if (File.Exists(path))
         {
             return path;
         }
 
-        string current = _directory;
+        string current = RootDirectory;
         foreach (string part in name.Split('/'))
         {
             if (!Directory.Exists(current))

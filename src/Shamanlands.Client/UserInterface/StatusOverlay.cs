@@ -15,7 +15,7 @@ internal sealed class StatusOverlay
         "O: Ordner des Originals     Esc: beenden";
 
     private const string MissingInstallation =
-        "Populous: The Beginning wurde nicht gefunden. O: den Ordner auswählen, in dem es liegt";
+        "Populous: The Beginning ist nicht eingerichtet. O: den Ordner auswählen, in dem es liegt";
 
     private readonly Label _label;
 

@@ -9,30 +9,27 @@ internal static class InstallationSettings
     private const string SettingsFile = "user://original.txt";
 
     /// <summary>
-    /// Opens the installation in the stored directory, or searches the default directories if it is not available.
+    /// Opens the installation in the stored directory. Returns <see langword="null"/> if none is stored or if it does
+    /// not contain the game anymore.
     /// </summary>
-    public static GameInstallation? FindInstallation()
+    public static GameInstallation? LoadInstallation()
     {
         string? directory = LoadDirectory();
-        if (directory is not null)
+        if (directory is null)
         {
-            GameInstallation? installation = GameInstallationLocator.Open(directory);
-            if (installation is not null)
-            {
-                return installation;
-            }
+            return null;
         }
 
-        return GameInstallationLocator.Find();
+        return GameInstallationLocator.Open(directory);
     }
 
-    /// <summary>Stores the installation directory.</summary>
-    public static void SaveDirectory(string directory)
+    /// <summary>Stores the directory of an installation.</summary>
+    public static void SaveInstallation(GameInstallation installation)
     {
         using FileAccess file = FileAccess.Open(SettingsFile, FileAccess.ModeFlags.Write);
         if (file is not null)
         {
-            file.StoreString(directory);
+            file.StoreString(installation.RootDirectory);
         }
     }
 
