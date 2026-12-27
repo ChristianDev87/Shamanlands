@@ -1,0 +1,33 @@
+// World curvature, relative to the camera target
+
+uniform vec3 camera_target;
+uniform float curvature = 0.0;
+// Distance of the horizon in cells
+uniform float horizon_distance = 12.5;
+uniform float draw_distance = 26.0;
+
+// The original stops drawing the sea at the horizon. Here the surface bends down more steeply behind it instead, which
+// gives the same horizon without a visible edge
+const float SLOPE_BEHIND_HORIZON = 6.0;
+
+// Distant mountains sink below the horizon before they reach the draw distance
+const float SINK_RANGE = 8.0;
+const float SINK_DEPTH = 8.0;
+
+vec3 apply_curvature(vec3 position) {
+	float distance_to_target = distance(position.xz, camera_target.xz);
+	float distance_behind_horizon = max(distance_to_target - horizon_distance, 0.0);
+	float drop = distance_to_target * distance_to_target + SLOPE_BEHIND_HORIZON * distance_behind_horizon;
+	float sink = smoothstep(draw_distance - SINK_RANGE, draw_distance, distance_to_target);
+	position.y -= drop * curvature + sink * SINK_DEPTH;
+	return position;
+}
+
+bool is_beyond_draw_distance(vec2 position) {
+	return distance(position, camera_target.xz) > draw_distance;
+}
+
+// Distance to the camera, minus the distance of the camera target
+float get_relative_depth(vec3 view_position, mat4 view_matrix) {
+	return length(view_position) - length((view_matrix * vec4(camera_target, 1.0)).xyz);
+}

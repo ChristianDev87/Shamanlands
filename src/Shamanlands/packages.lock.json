@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "2dog.engine": {
+        "type": "Transitive",
+        "resolved": "4.7.1.73",
+        "contentHash": "Tot7wL5jK6o+FbsPGoSTd2lksNrtETjL6w0FwPr1yRQd7BUKotNPc9BLgJxjz5zwm5jhRISoXzmtQH9fwCSxvA==",
+        "dependencies": {
+          "2dog.linux-x64": "[4.7.1.39]",
+          "2dog.osx-arm64": "[4.7.1.39]",
+          "2dog.tools": "[4.7.1.39]",
+          "2dog.win-x64": "[4.7.1.39]"
+        }
+      },
+      "2dog.linux-x64": {
+        "type": "Transitive",
+        "resolved": "4.7.1.39",
+        "contentHash": "6OaZn3R6CFklifoC5ctmS2wrrbJDrMTpSUzGWkA2DNRcEbIFcI9uMS+1/yyepZ9TJDEmzmZqcyd507yBCvdHyQ==",
+        "dependencies": {
+          "2dog.linux-x64.debug": "[4.7.1.39]",
+          "2dog.linux-x64.editor": "[4.7.1.39]",
+          "2dog.linux-x64.release": "[4.7.1.39]"
+        }
+      },
+      "2dog.linux-x64.debug": {
+        "type": "Transitive",
+        "resolved": "4.7.1.39",
+        "contentHash": "UbDcqzdMI3SZJ//SFVC6KVXQKkJZfaLjch27SFpT0D9BFf2x97QBIQgv/gI5ELGHAK06uUJ6kcT00ihqeREEbg=="
+      },
+      "2dog.linux-x64.editor": {
+        "type": "Transitive",
+        "resolved": "4.7.1.39",
+        "contentHash": "fBYEU46zMaYRr3F6aFxi0JagBS/R8pS96kRC2yqjw7N8UyipdcrrLRlmjIIdAGS2XbVZG4abZFLzjA8imf14LA=="
+      },
+      "2dog.linux-x64.release": {
+        "type": "Transitive",
+        "resolved": "4.7.1.39",
+        "contentHash": "3OWgD3s6FEQ8C/St6kVkr90uRxtfBrZh4zQtN/ygPphrEVWjkOllO/IEz/LO1IUQMwHwev5Mc5RK8DqbSwuYRQ=="
+      },
+      "2dog.osx-arm64": {
+        "type": "Transitive",
+        "resolved": "4.7.1.39",
+        "contentHash": "JFbU7SzUhYe2bEFfkl8QgjW02tQMKow/oGVZDnZJo20GD+sgrqRo6QFImF/q86Kqgwue1g+eg9bEDxwI30UnPw==",
+        "dependencies": {
+          "2dog.osx-arm64.debug": "[4.7.1.39]",
+          "2dog.osx-arm64.editor": "[4.7.1.39]",
+          "2dog.osx-arm64.release": "[4.7.1.39]"
+        }
+      },
+      "2dog.osx-arm64.debug": {
+        "type": "Transitive",
+        "resolved": "4.7.1.39",
+        "contentHash": "N1nD5WsNWaKf6bgW++cBY8r+Xujyv1dDloSmWoJWBoodrKPUyoVIaR5woJuHEnBXHRUC0kPMEfK9iVS/CvlydQ=="
+      },
+      "2dog.osx-arm64.editor": {
+        "type": "Transitive",
+        "resolved": "4.7.1.39",
+        "contentHash": "giuihS/wcgtiHBCQXJy9zNiiM7u8AztzsaPr8Wl5J3K8iTZMwv2tHbfW5A67dQButRfke02CB6fIRXtfGBtKkQ=="
+      },
+      "2dog.osx-arm64.release": {
+        "type": "Transitive",
+        "resolved": "4.7.1.39",
+        "contentHash": "WCFLpIeQVZx1/kBegwdDlwdkvOrTReuy4Wcf5Cc1yaMlcOS1F/8aIXwPA/k7Y8SUtUKAShYOQqxiMyu1iicLrw=="
+      },
+      "2dog.tools": {
+        "type": "Transitive",
+        "resolved": "4.7.1.39",
+        "contentHash": "WAzU/ngdeJIGLyFzhcaqd2z+5yG5Jl8y/vo/Ku2M41Ayxvuf401tqbaX35dOeZ5ERsyAM90ouL18/2lJ8YkJ8Q=="
+      },
+      "2dog.win-x64": {
+        "type": "Transitive",
+        "resolved": "4.7.1.39",
+        "contentHash": "3BKbg8yVJF/w8Q5qfJldHa7t39rzllp1jIUhpg/0NGdAPYrjCR4CslbJL1rygomCU4Qv+tDYcbSXNimWERNUww==",
+        "dependencies": {
+          "2dog.win-x64.debug": "[4.7.1.39]",
+          "2dog.win-x64.editor": "[4.7.1.39]",
+          "2dog.win-x64.release": "[4.7.1.39]"
+        }
+      },
+      "2dog.win-x64.debug": {
+        "type": "Transitive",
+        "resolved": "4.7.1.39",
+        "contentHash": "OzJuJRq2ziAjCL1AjhI+qQ3yiAZPRnNESgtmoh9vsA0b5WoTUcR/bC9AMi1L2zsT+bh8veGSLWgeAmOIk1YeBw=="
+      },
+      "2dog.win-x64.editor": {
+        "type": "Transitive",
+        "resolved": "4.7.1.39",
+        "contentHash": "j7GYvyBBuFtghgXOEo/FLTmaMJwFsUxkfGopnw8S/uxIJGJwYIadaTUivHj1oxRekgxRWKODe6uZiIbC6DhZTg=="
+      },
+      "2dog.win-x64.release": {
+        "type": "Transitive",
+        "resolved": "4.7.1.39",
+        "contentHash": "JAcw3dcI1yULzPJyfARxf4Mx6sJ583OaZqZSkguejX6mkS8hDPQwINtKgeFgNntgSHzAx1AKBHgQ1JrXP8+f1Q=="
+      },
+      "shamanlands.assets": {
+        "type": "Project"
+      },
+      "shamanlands.client": {
+        "type": "Project",
+        "dependencies": {
+          "2dog.engine": "[4.7.1.73, )",
+          "Shamanlands.Assets": "[1.0.0, )",
+          "Shamanlands.Core": "[1.0.0, )",
+          "Shamanlands.Game": "[1.0.0, )"
+        }
+      },
+      "shamanlands.core": {
+        "type": "Project"
+      },
+      "shamanlands.game": {
+        "type": "Project",
+        "dependencies": {
+          "Shamanlands.Assets": "[1.0.0, )",
+          "Shamanlands.Core": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}
