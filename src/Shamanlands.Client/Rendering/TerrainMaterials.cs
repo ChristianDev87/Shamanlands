@@ -85,11 +85,11 @@ internal sealed class TerrainMaterials
             theme.WaveTexture, TextureSize, TextureSize, Image.Format.R8));
     }
 
-    /// <summary>Sets the simulation time that animates water and flames.</summary>
+    /// <summary>Sets the simulation time that animates water, flames and people.</summary>
     public void SetTickTime(double tickTime)
     {
-        // Both animations repeat after this time. Small values keep the precision in the shader
-        float time = (float)(tickTime % (TerrainTheme.TextureSize * ModelTexture.FlameFrameCount));
+        // All animations repeat after this time. Small values keep the precision in the shader
+        float time = (float)(tickTime % (TerrainTheme.TextureSize * ModelTexture.FlameFrameCount * 5));
         SetSurfaceParameter("tick_time", time);
         foreach (ShaderMaterial material in _objectMaterials)
         {

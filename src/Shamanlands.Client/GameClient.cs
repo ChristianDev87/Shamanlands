@@ -2,6 +2,7 @@ using Godot;
 using Shamanlands.Assets;
 using Shamanlands.Assets.Cameras;
 using Shamanlands.Assets.Models;
+using Shamanlands.Assets.Sprites;
 using Shamanlands.Assets.Themes;
 using Shamanlands.Client.Assets;
 using Shamanlands.Client.Cameras;
@@ -20,6 +21,7 @@ public sealed class GameClient
     private readonly TerrainMaterials _materials;
     private readonly TerrainRenderer _terrainRenderer;
     private readonly ObjectRenderer _objectRenderer;
+    private readonly SpriteRenderer _spriteRenderer;
     private readonly SkyRenderer _skyRenderer;
     private readonly GlobeRenderer _globeRenderer;
     private readonly CameraController _camera;
@@ -39,6 +41,7 @@ public sealed class GameClient
         _materials = new TerrainMaterials();
         _terrainRenderer = new TerrainRenderer(window, _materials);
         _objectRenderer = new ObjectRenderer(window, _materials);
+        _spriteRenderer = new SpriteRenderer(window, _materials);
         _skyRenderer = new SkyRenderer(window);
         _camera = new CameraController(window);
         _globeRenderer = new GlobeRenderer(window, _materials);
@@ -160,12 +163,14 @@ public sealed class GameClient
         if (_installation is null)
         {
             _objectRenderer.Clear();
+            _spriteRenderer.Clear();
             return;
         }
 
         ModelTexture texture = new ModelTextureLoader(_installation).Load(level.ThemeIndex);
         ObjectModelLoader modelLoader = new ObjectModelLoader(_installation, level.ModelBankIndex);
         _objectRenderer.SetObjects(level.Map, modelLoader, texture);
+        _spriteRenderer.SetObjects(level.Map, new SpriteLoader(_installation, level.ThemeIndex));
     }
 
     private TerrainTheme LoadTheme(int index)

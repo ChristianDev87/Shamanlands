@@ -17,10 +17,21 @@ public sealed class LevelFactoryTests
     {
         int[] heights = new int[LevelMap.Size * LevelMap.Size];
         heights[1] = LevelMap.HeightUnitsPerCell;
-        LevelMap levelMap = new LevelMap(heights, new ShamanSpawn[] { new ShamanSpawn(tribe: 2, x: 2688, y: 512) }, Array.Empty<BuildingSpawn>(), Array.Empty<TreeSpawn>());
+        PersonSpawn[] people =
+        {
+            new PersonSpawn(model: 2, tribe: 0, x: 512, y: 512),
+            new PersonSpawn(PersonSpawn.ShamanModel, tribe: 2, x: 2688, y: 512),
+        };
+        LevelMap levelMap = new LevelMap(
+            heights,
+            people,
+            Array.Empty<BuildingSpawn>(),
+            Array.Empty<TreeSpawn>(),
+            Array.Empty<PlantSpawn>());
         BuildingFactory buildingFactory = new BuildingFactory(Array.Empty<BuildingShape>(), new DeterministicRandom(1));
+        PersonFactory personFactory = new PersonFactory(new DeterministicRandom(1));
 
-        GameMap map = LevelFactory.ConvertMap(levelMap, buildingFactory, levelNumber: 1);
+        GameMap map = LevelFactory.ConvertMap(levelMap, buildingFactory, personFactory, levelNumber: 1);
 
         Assert.Equal(Heightmap.UnitsPerCell, map.Heightmap.GetHeight(new Cell(1, 0)));
         StartPosition start = Assert.Single(map.StartPositions);
@@ -98,16 +109,20 @@ public sealed class LevelFactoryTests
 
     // Requires the original game, skipped on the build server
     [Fact]
-    public void LoadCampaignLevel_InstalledGame_PlacesAllTreesAndStoneCircles()
+    public void LoadCampaignLevel_InstalledGame_PlacesAllPeopleAndScenery()
     {
         GameInstallation? installation = GameInstallationLocator.Find();
         Assert.SkipWhen(installation is null, "The original game is not installed.");
 
+        int personCount = 0;
+        int plantCount = 0;
         int treeCount = 0;
         int circleCount = 0;
         for (int number = 1; number <= LevelFactory.CampaignLevelCount; number++)
         {
             GameMap map = LevelFactory.LoadCampaignLevel(installation, number).Map;
+            personCount += map.Objects.People.Count;
+            plantCount += map.Objects.Plants.Count;
             treeCount += map.Objects.Trees.Count;
             foreach (StoneCircle circle in map.Objects.StoneCircles)
             {
@@ -116,15 +131,18 @@ public sealed class LevelFactoryTests
             }
         }
 
+        Assert.Equal(3584, personCount);
+        Assert.Equal(51, plantCount);
         Assert.Equal(2589, treeCount);
         Assert.Equal(64, circleCount);
     }
 
     [Fact]
-    public void Generate_RandomMap_AddsStoneCircleForEachTribe()
+    public void Generate_RandomMap_AddsShamanAndStoneCircleForEachTribe()
     {
         Level level = LevelFactory.Generate(new MapGeneratorSettings(size: 128, tribeCount: 3, seed: 5, MapType.Hills));
 
+        Assert.Equal(3, level.Map.Objects.People.Count);
         Assert.Equal(3, level.Map.Objects.StoneCircles.Count);
         foreach (StoneCircle circle in level.Map.Objects.StoneCircles)
         {
