@@ -1,13 +1,15 @@
 namespace Shamanlands.Assets.Levels;
 
-/// <summary>Terrain and start positions of an original level.</summary>
+/// <summary>Terrain and objects of an original level.</summary>
 public sealed class LevelMap
 {
     /// <summary>Initializes the level map.</summary>
-    public LevelMap(IReadOnlyList<int> heights, IReadOnlyList<ShamanSpawn> shamans)
+    public LevelMap(
+        IReadOnlyList<int> heights, IReadOnlyList<ShamanSpawn> shamans, IReadOnlyList<BuildingSpawn> buildings)
     {
         Heights = heights;
         Shamans = shamans;
+        Buildings = buildings;
     }
 
     /// <summary>Gets the row-major corner heights, 256 units per cell.</summary>
@@ -15,6 +17,9 @@ public sealed class LevelMap
 
     /// <summary>Gets the shamans, ordered by tribe.</summary>
     public IReadOnlyList<ShamanSpawn> Shamans { get; }
+
+    /// <summary>Gets the buildings.</summary>
+    public IReadOnlyList<BuildingSpawn> Buildings { get; }
 
     /// <summary>Cells per side.</summary>
     public const int Size = 128;

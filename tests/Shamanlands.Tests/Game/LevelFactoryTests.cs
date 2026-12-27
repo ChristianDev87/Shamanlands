@@ -1,5 +1,8 @@
 using Shamanlands.Assets;
+using Shamanlands.Assets.Buildings;
 using Shamanlands.Assets.Levels;
+using Shamanlands.Core.Buildings;
+using Shamanlands.Core.Common;
 using Shamanlands.Core.MapGeneration;
 using Shamanlands.Core.Terrain;
 using Shamanlands.Game;
@@ -13,25 +16,42 @@ public sealed class LevelFactoryTests
     {
         int[] heights = new int[LevelMap.Size * LevelMap.Size];
         heights[1] = LevelMap.HeightUnitsPerCell;
-        LevelMap levelMap = new LevelMap(heights, new ShamanSpawn[] { new ShamanSpawn(tribe: 0, x: 2688, y: 512) });
+        LevelMap levelMap = new LevelMap(heights, new ShamanSpawn[] { new ShamanSpawn(tribe: 2, x: 2688, y: 512) }, Array.Empty<BuildingSpawn>());
+        BuildingFactory buildingFactory = new BuildingFactory(Array.Empty<BuildingShape>(), new DeterministicRandom(1));
 
-        GameMap map = LevelFactory.ConvertMap(levelMap);
+        GameMap map = LevelFactory.ConvertMap(levelMap, buildingFactory);
 
         Assert.Equal(Heightmap.UnitsPerCell, map.Heightmap.GetHeight(new Cell(1, 0)));
-        Assert.Equal(new Cell[] { new Cell(5, 1) }, map.StartPositions);
+        StartPosition start = Assert.Single(map.StartPositions);
+        Assert.Equal(2, start.Tribe);
+        Assert.Equal(new Cell(5, 1), start.Cell);
     }
 
     [Fact]
-    public void CreateDefaultCamera_SeveralTribes_ShowsFirstTribe()
+    public void CreateDefaultCamera_SeveralTribes_ShowsPlayer()
     {
         Grid grid = new Grid(8);
-        GameMap map = new GameMap(new Heightmap(grid, new int[grid.CellCount]), new Cell[] { new Cell(2, 3), new Cell(6, 6) });
+        StartPosition[] starts = { new StartPosition(0, new Cell(2, 3)), new StartPosition(1, new Cell(6, 6)) };
+        GameMap map = new GameMap(new Heightmap(grid, new int[grid.CellCount]), starts, Array.Empty<Building>());
 
         CameraPose camera = LevelFactory.CreateDefaultCamera(map);
 
         Assert.Equal(2560, camera.X);
         Assert.Equal(3584, camera.Y);
         Assert.Equal(256, camera.Heading);
+    }
+
+    [Fact]
+    public void CreateDefaultCamera_NoPlayer_ShowsSouthWestCell()
+    {
+        Grid grid = new Grid(8);
+        StartPosition[] starts = { new StartPosition(1, new Cell(6, 6)) };
+        GameMap map = new GameMap(new Heightmap(grid, new int[grid.CellCount]), starts, Array.Empty<Building>());
+
+        CameraPose camera = LevelFactory.CreateDefaultCamera(map);
+
+        Assert.Equal(512, camera.X);
+        Assert.Equal(7 * 1024 + 512, camera.Y);
     }
 
     // Requires the original game, skipped on the build server
@@ -48,5 +68,30 @@ public sealed class LevelFactoryTests
             Assert.NotEmpty(level.Map.StartPositions);
             Assert.InRange(level.Map.Heightmap.Heights.ToArray().Max(), 1, 4 * Heightmap.UnitsPerCell);
         }
+    }
+
+    // Requires the original game, skipped on the build server
+    [Fact]
+    public void LoadCampaignLevel_InstalledGame_PlacesAllBuildingsOnFlatTerrain()
+    {
+        GameInstallation? installation = GameInstallationLocator.Find();
+        Assert.SkipWhen(installation is null, "The original game is not installed.");
+
+        int buildingCount = 0;
+        for (int number = 1; number <= LevelFactory.CampaignLevelCount; number++)
+        {
+            GameMap map = LevelFactory.LoadCampaignLevel(installation, number).Map;
+            foreach (Building building in map.Buildings)
+            {
+                buildingCount++;
+                foreach (Cell cell in building.Placement.Cells)
+                {
+                    // Boat huts have a corner in the water, which is one height step of the original lower
+                    Assert.InRange(map.Heightmap.GetHeightRange(cell), 0, 4);
+                }
+            }
+        }
+
+        Assert.Equal(593, buildingCount);
     }
 }

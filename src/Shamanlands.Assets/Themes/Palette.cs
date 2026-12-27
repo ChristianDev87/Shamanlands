@@ -21,14 +21,19 @@ internal sealed class Palette
         _entries = file.Data;
     }
 
+    /// <summary>Gets the RGB color of an entry.</summary>
+    public ReadOnlySpan<byte> GetColor(int index)
+    {
+        return _entries.AsSpan(index * BytesPerEntry, BytesPerPixel);
+    }
+
     /// <summary>Converts color indices to RGB pixels.</summary>
     public byte[] ConvertToRgb(ReadOnlySpan<byte> indices)
     {
         byte[] pixels = new byte[indices.Length * BytesPerPixel];
         for (int i = 0; i < indices.Length; i++)
         {
-            ReadOnlySpan<byte> color = _entries.AsSpan(indices[i] * BytesPerEntry, BytesPerPixel);
-            color.CopyTo(pixels.AsSpan(i * BytesPerPixel));
+            GetColor(indices[i]).CopyTo(pixels.AsSpan(i * BytesPerPixel));
         }
 
         return pixels;

@@ -20,8 +20,8 @@ public static class GameInstallationLocator
     private static readonly string[] RequiredFiles = { "levels/levl2001.dat", "data/VCONFIG0.DAT", "objects/OBJS0-0.DAT" };
 
     /// <summary>
-    /// Searches the directory registered by GOG and the default directories. Returns <see langword="null"/> if the game
-    /// is not installed.
+    /// Searches the directory registered by GOG and the default directories. The result is only a suggestion for the
+    /// player, because other installers use other places. Returns <see langword="null"/> if nothing was found.
     /// </summary>
     public static GameInstallation? Find()
     {

@@ -3,13 +3,20 @@ namespace Shamanlands.Assets;
 /// <summary>Read-only access to the files of an installed original game.</summary>
 public sealed class GameInstallation
 {
-    private readonly string _directory;
+    // The original mixes upper and lower case in its file names, which matters on Linux
+    private static readonly EnumerationOptions IgnoreCase = new EnumerationOptions
+    {
+        MatchCasing = MatchCasing.CaseInsensitive,
+    };
 
     /// <summary>Initializes access to the installation in a directory.</summary>
     public GameInstallation(string directory)
     {
-        _directory = directory;
+        RootDirectory = directory;
     }
+
+    /// <summary>Gets the installation directory.</summary>
+    public string RootDirectory { get; }
 
     /// <summary>Returns whether a file exists. The name is relative to the installation directory.</summary>
     public bool FileExists(string name)
@@ -31,8 +38,32 @@ public sealed class GameInstallation
         }
     }
 
+    /// <summary>Returns the path of a file, regardless of upper and lower case.</summary>
     private string GetPath(string name)
     {
-        return Path.Combine(_directory, name);
+        string path = Path.Combine(RootDirectory, name);
+        if (File.Exists(path))
+        {
+            return path;
+        }
+
+        string current = RootDirectory;
+        foreach (string part in name.Split('/'))
+        {
+            if (!Directory.Exists(current))
+            {
+                return path;
+            }
+
+            string? match = Directory.EnumerateFileSystemEntries(current, part, IgnoreCase).FirstOrDefault();
+            if (match is null)
+            {
+                return path;
+            }
+
+            current = match;
+        }
+
+        return current;
     }
 }

@@ -1,3 +1,4 @@
+using Shamanlands.Core.Buildings;
 using Shamanlands.Core.Common;
 using Shamanlands.Core.Terrain;
 
@@ -37,8 +38,14 @@ public static class MapGenerator
 
         DeterministicRandom random = new DeterministicRandom(settings.Seed);
         HeightmapBuilder heightmap = new HeightmapBuilder(settings.Size);
-        IReadOnlyList<Cell> startPositions = GenerateTerrain(settings, heightmap, random);
-        return new GameMap(heightmap.Build(), startPositions);
+        IReadOnlyList<Cell> startCells = GenerateTerrain(settings, heightmap, random);
+        List<StartPosition> startPositions = new List<StartPosition>();
+        for (int tribe = 0; tribe < startCells.Count; tribe++)
+        {
+            startPositions.Add(new StartPosition(tribe, startCells[tribe]));
+        }
+
+        return new GameMap(heightmap.Build(), startPositions, Array.Empty<Building>());
     }
 
     private static IReadOnlyList<Cell> GenerateTerrain(

@@ -21,6 +21,7 @@ public sealed class GameInstallationLocatorTests : IDisposable
         GameInstallation? installation = GameInstallationLocator.Open(_files.Directory);
 
         Assert.NotNull(installation);
+        Assert.Equal(Path.Combine(_files.Directory, subdirectory), installation.RootDirectory);
         Assert.Equal(new byte[] { 1, 2 }, installation.ReadFile("data/VCONFIG0.DAT").Data);
     }
 
@@ -29,6 +30,14 @@ public sealed class GameInstallationLocatorTests : IDisposable
     {
         Assert.Null(GameInstallationLocator.Open(_files.Directory));
         Assert.Null(GameInstallationLocator.Open("/no/such/directory"));
+    }
+
+    [Fact]
+    public void ReadFile_DifferentCase_FindsFile()
+    {
+        _files.WriteFile("Data/PAL0-C.DAT", new byte[] { 1, 2 });
+
+        Assert.Equal(new byte[] { 1, 2 }, _files.Open().ReadFile("data/pal0-c.dat").Data);
     }
 
     [Fact]

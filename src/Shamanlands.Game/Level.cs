@@ -6,11 +6,12 @@ namespace Shamanlands.Game;
 public sealed class Level
 {
     /// <summary>Initializes the level.</summary>
-    public Level(GameMap map, CameraPose startCamera, int themeIndex, ulong seed)
+    public Level(GameMap map, CameraPose startCamera, int themeIndex, int modelBankIndex, ulong seed)
     {
         Map = map;
         StartCamera = startCamera;
         ThemeIndex = themeIndex;
+        ModelBankIndex = modelBankIndex;
         Seed = seed;
     }
 
@@ -22,6 +23,9 @@ public sealed class Level
 
     /// <summary>Gets the index of the terrain theme.</summary>
     public int ThemeIndex { get; }
+
+    /// <summary>Gets the index of the model bank.</summary>
+    public int ModelBankIndex { get; }
 
     /// <summary>Gets the seed of the simulation.</summary>
     public ulong Seed { get; }

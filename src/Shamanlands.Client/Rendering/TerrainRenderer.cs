@@ -1,18 +1,15 @@
 using Godot;
+using Shamanlands.Core.Buildings;
 using Shamanlands.Core.MapGeneration;
 using Shamanlands.Core.Terrain;
 
 namespace Shamanlands.Client.Rendering;
 
 /// <summary>
-/// Creates the scene nodes of terrain and start markers. The map is instanced several times because it wraps
-/// around at its edges.
+/// Creates the scene nodes of the terrain. Poles mark the start positions of tribes without buildings.
 /// </summary>
 internal sealed class TerrainRenderer
 {
-    // The curvature in the vertex shader moves vertices out of their bounding boxes
-    private const float CurvatureCullMargin = 800;
-
     private const float MarkerHeight = 2;
     private const float MarkerRadius = 0.1f;
 
@@ -46,10 +43,26 @@ internal sealed class TerrainRenderer
         _window.AddChild(_mapNode);
 
         AddTerrain(_mapNode, map.Heightmap);
-        for (int i = 0; i < map.StartPositions.Count; i++)
+        foreach (StartPosition start in map.StartPositions)
         {
-            AddStartMarker(_mapNode, map.Heightmap, map.StartPositions[i], TribeColors[i % TribeColors.Length]);
+            if (!HasBuildings(map, start.Tribe))
+            {
+                AddStartMarker(_mapNode, map.Heightmap, start.Cell, TribeColors[start.Tribe % TribeColors.Length]);
+            }
         }
+    }
+
+    private static bool HasBuildings(GameMap map, int tribe)
+    {
+        foreach (Building building in map.Buildings)
+        {
+            if (building.Tribe == tribe)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void AddTerrain(Node3D parent, Heightmap heightmap)
@@ -60,39 +73,25 @@ internal sealed class TerrainRenderer
         {
             for (int x = 0; x < size; x += TerrainMeshBuilder.ChunkSize)
             {
-                AddWrappedInstances(parent, meshBuilder.BuildChunk(new Cell(x, y)), new Vector3(x, 0, y), size);
+                Transform3D transform = new Transform3D(Basis.Identity, new Vector3(x, 0, y));
+                WrappedInstances.Add(parent, meshBuilder.BuildChunk(new Cell(x, y)), transform, size);
             }
         }
     }
 
     private void AddStartMarker(Node3D parent, Heightmap heightmap, Cell cell, Color color)
     {
+        ShaderMaterial material = _materials.CreateObjectMaterial("marker");
+        material.SetShaderParameter("color", color);
         CylinderMesh mesh = new CylinderMesh
         {
             Height = MarkerHeight,
             TopRadius = MarkerRadius,
             BottomRadius = MarkerRadius,
-            Material = _materials.CreateMarkerMaterial(color),
+            Material = material,
         };
         float terrainHeight = (float)heightmap.GetHeight(cell) / Heightmap.UnitsPerCell;
         Vector3 position = new Vector3(cell.X + 0.5f, terrainHeight + MarkerHeight / 2, cell.Y + 0.5f);
-        AddWrappedInstances(parent, mesh, position, heightmap.Grid.Size);
-    }
-
-    private static void AddWrappedInstances(Node3D parent, Mesh mesh, Vector3 position, int mapSize)
-    {
-        int repeatCount = (int)MathF.Ceiling(DrawDistance.Maximum / mapSize);
-        for (int row = -repeatCount; row <= repeatCount; row++)
-        {
-            for (int column = -repeatCount; column <= repeatCount; column++)
-            {
-                parent.AddChild(new MeshInstance3D
-                {
-                    Mesh = mesh,
-                    Position = position + new Vector3(column, 0, row) * mapSize,
-                    ExtraCullMargin = CurvatureCullMargin,
-                });
-            }
-        }
+        WrappedInstances.Add(parent, mesh, new Transform3D(Basis.Identity, position), heightmap.Grid.Size);
     }
 }
