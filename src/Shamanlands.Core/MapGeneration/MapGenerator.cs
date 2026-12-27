@@ -1,4 +1,3 @@
-using Shamanlands.Core.Buildings;
 using Shamanlands.Core.Common;
 using Shamanlands.Core.Terrain;
 
@@ -45,7 +44,7 @@ public static class MapGenerator
             startPositions.Add(new StartPosition(tribe, startCells[tribe]));
         }
 
-        return new GameMap(heightmap.Build(), startPositions, Array.Empty<Building>());
+        return new GameMap(heightmap.Build(), startPositions, MapObjects.Empty);
     }
 
     private static IReadOnlyList<Cell> GenerateTerrain(

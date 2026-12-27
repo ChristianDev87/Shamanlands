@@ -43,7 +43,7 @@ internal sealed class TerrainMaterials
 
         Heightmap heightmap = map.Heightmap;
         int size = heightmap.Grid.Size;
-        TerrainShading shading = new TerrainShading(heightmap, map.Buildings);
+        TerrainShading shading = new TerrainShading(heightmap, map.Objects);
         float[] heights = new float[heightmap.Grid.CellCount];
         byte[] landCells = new byte[heights.Length];
         byte[] shadingMap = new byte[heights.Length * 2];
