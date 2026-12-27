@@ -32,6 +32,14 @@ public sealed class GameInstallationLocatorTests : IDisposable
     }
 
     [Fact]
+    public void ReadFile_DifferentCase_FindsFile()
+    {
+        _files.WriteFile("Data/PAL0-C.DAT", new byte[] { 1, 2 });
+
+        Assert.Equal(new byte[] { 1, 2 }, _files.Open().ReadFile("data/pal0-c.dat").Data);
+    }
+
+    [Fact]
     public void ReadFile_MissingFile_ThrowsAssetException()
     {
         AssetException exception = Assert.Throws<AssetException>(() => _files.Open().ReadFile("data/missing.dat"));

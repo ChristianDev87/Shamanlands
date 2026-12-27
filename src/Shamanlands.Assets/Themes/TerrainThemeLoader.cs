@@ -3,9 +3,6 @@ namespace Shamanlands.Assets.Themes;
 /// <summary>Loads terrain themes from the original game.</summary>
 public sealed class TerrainThemeLoader
 {
-    // Each theme is identified by one character in its file names
-    private const string ThemeIds = "0123456789abcdefghijklmnopqrstuvwxyz";
-
     private readonly GameInstallation _installation;
 
     /// <summary>Initializes the loader.</summary>
@@ -18,10 +15,7 @@ public sealed class TerrainThemeLoader
     /// <exception cref="AssetException">A file is missing or invalid.</exception>
     public TerrainTheme Load(int index)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(index);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, TerrainTheme.Count);
-
-        char id = ThemeIds[index];
+        char id = ThemeId.FromIndex(index);
         Palette palette = new Palette(_installation.ReadFile($"data/pal0-{id}.dat"));
         byte[] colorIndices = ReadImage($"data/bigf0-{id}.dat", TerrainTheme.ShadeCount, TerrainTheme.HeightCount);
         byte[] cliffIndices = ReadImage(

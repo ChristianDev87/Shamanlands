@@ -1,5 +1,7 @@
 using Godot;
+using Shamanlands.Assets.Models;
 using Shamanlands.Assets.Themes;
+using Shamanlands.Core.MapGeneration;
 using Shamanlands.Core.Terrain;
 
 namespace Shamanlands.Client.Rendering;
@@ -8,7 +10,7 @@ namespace Shamanlands.Client.Rendering;
 internal sealed class TerrainMaterials
 {
     private readonly ShaderMaterial[] _surfaceMaterials;
-    private readonly List<ShaderMaterial> _markerMaterials = new List<ShaderMaterial>();
+    private readonly List<ShaderMaterial> _objectMaterials = new List<ShaderMaterial>();
 
     /// <summary>Loads the shaders.</summary>
     public TerrainMaterials()
@@ -25,23 +27,23 @@ internal sealed class TerrainMaterials
     /// <summary>Gets the material of the globe view.</summary>
     public ShaderMaterial Globe { get; }
 
-    /// <summary>Creates a material for an object on the map. It is valid until the map changes.</summary>
-    public ShaderMaterial CreateMarkerMaterial(Color color)
+    /// <summary>Creates a material for objects on the map. It is valid until the map changes.</summary>
+    public ShaderMaterial CreateObjectMaterial(string shaderName)
     {
-        ShaderMaterial material = CreateMaterial("marker");
-        material.SetShaderParameter("color", color);
+        ShaderMaterial material = CreateMaterial(shaderName);
         SetDrawDistance(material);
-        _markerMaterials.Add(material);
+        _objectMaterials.Add(material);
         return material;
     }
 
     /// <summary>Uploads the terrain data of a map.</summary>
-    public void SetMap(Heightmap heightmap)
+    public void SetMap(GameMap map)
     {
-        _markerMaterials.Clear();
+        _objectMaterials.Clear();
 
+        Heightmap heightmap = map.Heightmap;
         int size = heightmap.Grid.Size;
-        TerrainShading shading = new TerrainShading(heightmap);
+        TerrainShading shading = new TerrainShading(heightmap, map.Buildings);
         float[] heights = new float[heightmap.Grid.CellCount];
         byte[] landCells = new byte[heights.Length];
         byte[] shadingMap = new byte[heights.Length * 2];
@@ -83,17 +85,22 @@ internal sealed class TerrainMaterials
             theme.WaveTexture, TextureSize, TextureSize, Image.Format.R8));
     }
 
-    /// <summary>Sets the simulation time that animates the water.</summary>
+    /// <summary>Sets the simulation time that animates water and flames.</summary>
     public void SetTickTime(double tickTime)
     {
-        // The animation repeats after TextureSize ticks. Small values keep the precision in the shader
-        SetSurfaceParameter("tick_time", (float)(tickTime % TerrainTheme.TextureSize));
+        // Both animations repeat after this time. Small values keep the precision in the shader
+        float time = (float)(tickTime % (TerrainTheme.TextureSize * ModelTexture.FlameFrameCount));
+        SetSurfaceParameter("tick_time", time);
+        foreach (ShaderMaterial material in _objectMaterials)
+        {
+            material.SetShaderParameter("tick_time", time);
+        }
     }
 
     /// <summary>Sets the camera target, the world curvature and the distance of the horizon.</summary>
     public void SetCamera(Vector3 target, float curvature, float horizonDistance)
     {
-        foreach (ShaderMaterial material in _surfaceMaterials.Concat(_markerMaterials))
+        foreach (ShaderMaterial material in _surfaceMaterials.Concat(_objectMaterials))
         {
             material.SetShaderParameter("camera_target", target);
             material.SetShaderParameter("curvature", curvature);

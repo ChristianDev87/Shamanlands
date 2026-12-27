@@ -51,10 +51,10 @@ public sealed class MapGeneratorTests
     {
         foreach (GameMap map in GenerateCheckedMaps(type))
         {
-            bool[] isReachable = FindReachableCells(map.Heightmap, map.StartPositions[0]);
-            foreach (Cell start in map.StartPositions.Skip(1))
+            bool[] isReachable = FindReachableCells(map.Heightmap, map.StartPositions[0].Cell);
+            foreach (StartPosition start in map.StartPositions.Skip(1))
             {
-                Assert.Equal(type != MapType.Islands, isReachable[map.Heightmap.Grid.GetIndex(start)]);
+                Assert.Equal(type != MapType.Islands, isReachable[map.Heightmap.Grid.GetIndex(start.Cell)]);
             }
         }
     }
@@ -67,7 +67,8 @@ public sealed class MapGeneratorTests
         {
             for (int i = 1; i < map.StartPositions.Count; i++)
             {
-                int distance = map.Heightmap.Grid.GetDistance(map.StartPositions[i - 1], map.StartPositions[i]);
+                int distance = map.Heightmap.Grid.GetDistance(
+                    map.StartPositions[i - 1].Cell, map.StartPositions[i].Cell);
                 Assert.True(distance >= MinStartDistance, $"Distance is {distance}");
             }
         }
@@ -118,10 +119,10 @@ public sealed class MapGeneratorTests
     private static ulong ComputeStartChecksum(GameMap map)
     {
         Checksum checksum = new Checksum();
-        foreach (Cell start in map.StartPositions)
+        foreach (StartPosition start in map.StartPositions)
         {
-            checksum.Add(start.X);
-            checksum.Add(start.Y);
+            checksum.Add(start.Cell.X);
+            checksum.Add(start.Cell.Y);
         }
 
         return checksum.Value;

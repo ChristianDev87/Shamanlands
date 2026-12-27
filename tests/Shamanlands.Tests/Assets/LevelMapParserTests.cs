@@ -44,6 +44,22 @@ public sealed class LevelMapParserTests
     }
 
     [Fact]
+    public void Parse_Building_ReturnsCellAndRotation()
+    {
+        // Model, class, tribe, x, y, angle
+        byte[] temple = { 5, 2, 3, 0x00, 0x04, 0x00, 0x02, 0x00, 0x06 };
+        temple.CopyTo(_data, ObjectsOffset);
+
+        BuildingSpawn building = Assert.Single(LevelMapParser.Parse(new AssetFile("test.dat", _data)).Buildings);
+
+        Assert.Equal(5, building.Model);
+        Assert.Equal(3, building.Tribe);
+        Assert.Equal(2, building.Column);
+        Assert.Equal(126, building.Row);
+        Assert.Equal(3, building.Rotation);
+    }
+
+    [Fact]
     public void Parse_FileTooShort_ThrowsAssetException()
     {
         Assert.Throws<AssetException>(() => LevelMapParser.Parse(new AssetFile("test.dat", new byte[100])));

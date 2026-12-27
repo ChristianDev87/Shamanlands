@@ -14,12 +14,27 @@ const float SLOPE_BEHIND_HORIZON = 6.0;
 const float SINK_RANGE = 8.0;
 const float SINK_DEPTH = 8.0;
 
-vec3 apply_curvature(vec3 position) {
-	float distance_to_target = distance(position.xz, camera_target.xz);
+// Returns the additional drop behind the horizon, which does not exist in the original
+float get_drop_behind_horizon(vec2 position) {
+	float distance_to_target = distance(position, camera_target.xz);
 	float distance_behind_horizon = max(distance_to_target - horizon_distance, 0.0);
-	float drop = distance_to_target * distance_to_target + SLOPE_BEHIND_HORIZON * distance_behind_horizon;
 	float sink = smoothstep(draw_distance - SINK_RANGE, draw_distance, distance_to_target);
-	position.y -= drop * curvature + sink * SINK_DEPTH;
+	return SLOPE_BEHIND_HORIZON * distance_behind_horizon * curvature + sink * SINK_DEPTH;
+}
+
+float get_drop(vec2 position) {
+	vec2 offset = position - camera_target.xz;
+	return dot(offset, offset) * curvature;
+}
+
+vec3 apply_curvature(vec3 position) {
+	position.y -= get_drop(position.xz) + get_drop_behind_horizon(position.xz);
+	return position;
+}
+
+// For objects on the terrain. The drop behind the horizon is the same for the whole object, so it is not distorted
+vec3 apply_object_curvature(vec3 position, vec3 object_origin) {
+	position.y -= get_drop(position.xz) + get_drop_behind_horizon(object_origin.xz);
 	return position;
 }
 

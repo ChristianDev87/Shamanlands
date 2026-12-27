@@ -1,6 +1,9 @@
 using Shamanlands.Assets;
+using Shamanlands.Assets.Buildings;
 using Shamanlands.Assets.Levels;
 using Shamanlands.Assets.Themes;
+using Shamanlands.Core.Buildings;
+using Shamanlands.Core.Common;
 using Shamanlands.Core.MapGeneration;
 using Shamanlands.Core.Terrain;
 
@@ -18,6 +21,9 @@ public static class LevelFactory
     // Coprime to the number of themes, so that consecutive seeds use different themes and all themes are used
     private const ulong ThemeStep = 7;
 
+    private const int PlayerTribe = 0;
+    private const int DefaultModelBankIndex = 0;
+
     private const int HeightScale = Heightmap.UnitsPerCell / LevelMap.HeightUnitsPerCell;
     private const int PositionScale = Heightmap.UnitsPerCell / LevelMap.PositionUnitsPerCell;
 
@@ -29,9 +35,11 @@ public static class LevelFactory
     {
         LevelMap levelMap = LevelMapParser.Parse(installation.ReadFile($"levels/levl2{number:D3}.dat"));
         LevelHeader header = LevelHeaderParser.Parse(installation.ReadFile($"levels/levl2{number:D3}.hdr"));
-        GameMap map = ConvertMap(levelMap);
+        IReadOnlyList<BuildingShape> shapes = BuildingShapeParser.Parse(installation.ReadFile("objects/SHAPES.DAT"));
+        ulong seed = (ulong)number;
+        GameMap map = ConvertMap(levelMap, new BuildingFactory(shapes, new DeterministicRandom(seed)));
         CameraPose camera = CreateCamera(header, map);
-        return new Level(map, camera, header.ThemeIndex, seed: (ulong)number);
+        return new Level(map, camera, header.ThemeIndex, header.ModelBankIndex, seed);
     }
 
     /// <summary>Generates a random level.</summary>
@@ -39,11 +47,11 @@ public static class LevelFactory
     {
         GameMap map = MapGenerator.Generate(settings);
         int themeIndex = (int)(settings.Seed * ThemeStep % TerrainTheme.Count);
-        return new Level(map, CreateDefaultCamera(map), themeIndex, settings.Seed);
+        return new Level(map, CreateDefaultCamera(map), themeIndex, DefaultModelBankIndex, settings.Seed);
     }
 
     /// <summary>Converts the map of an original level.</summary>
-    public static GameMap ConvertMap(LevelMap levelMap)
+    public static GameMap ConvertMap(LevelMap levelMap, BuildingFactory buildingFactory)
     {
         int[] heights = new int[levelMap.Heights.Count];
         for (int i = 0; i < heights.Length; i++)
@@ -53,24 +61,36 @@ public static class LevelFactory
 
         Heightmap heightmap = new Heightmap(new Grid(LevelMap.Size), heights);
 
-        List<Cell> startPositions = new List<Cell>();
+        List<StartPosition> startPositions = new List<StartPosition>();
         foreach (ShamanSpawn shaman in levelMap.Shamans)
         {
             int x = shaman.X / LevelMap.PositionUnitsPerCell;
             int y = shaman.Y / LevelMap.PositionUnitsPerCell;
-            startPositions.Add(new Cell(x, y));
+            startPositions.Add(new StartPosition(shaman.Tribe, new Cell(x, y)));
         }
 
-        return new GameMap(heightmap, startPositions);
+        List<Building> buildings = new List<Building>();
+        foreach (BuildingSpawn spawn in levelMap.Buildings)
+        {
+            buildings.Add(buildingFactory.Create(spawn));
+        }
+
+        return new GameMap(heightmap, startPositions, buildings);
     }
 
-    /// <summary>Creates a camera that looks at the start position of the first tribe.</summary>
+    /// <summary>
+    /// Creates a camera that looks at the start position of the player. Without one it looks at the south-west cell, like
+    /// the last level of the original.
+    /// </summary>
     public static CameraPose CreateDefaultCamera(GameMap map)
     {
-        Cell start = new Cell(0, 0);
-        if (map.StartPositions.Count > 0)
+        Cell start = new Cell(0, map.Heightmap.Grid.Size - 1);
+        foreach (StartPosition startPosition in map.StartPositions)
         {
-            start = map.StartPositions[0];
+            if (startPosition.Tribe == PlayerTribe)
+            {
+                start = startPosition.Cell;
+            }
         }
 
         return new CameraPose(

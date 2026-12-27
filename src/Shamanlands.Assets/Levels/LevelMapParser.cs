@@ -15,9 +15,14 @@ public static class LevelMapParser
     private const int TribeOffset = 2;
     private const int XOffset = 3;
     private const int YOffset = 5;
+    private const int BuildingAngleOffset = 7;
 
     private const byte PersonClass = 1;
     private const byte ShamanModel = 7;
+    private const byte BuildingClass = 2;
+
+    // 2048 units per turn
+    private const int AngleUnitsPerQuarterTurn = 512;
 
     private const int MapWidth = LevelMap.Size * LevelMap.PositionUnitsPerCell;
 
@@ -30,7 +35,7 @@ public static class LevelMapParser
             throw new AssetException(file.Name, "The file is too short.");
         }
 
-        return new LevelMap(ParseHeights(file.Data), ParseShamans(file.Data));
+        return new LevelMap(ParseHeights(file.Data), ParseShamans(file.Data), ParseBuildings(file.Data));
     }
 
     private static int[] ParseHeights(ReadOnlySpan<byte> data)
@@ -66,6 +71,31 @@ public static class LevelMapParser
 
         shamans.Sort(CompareByTribe);
         return shamans;
+    }
+
+    private static List<BuildingSpawn> ParseBuildings(ReadOnlySpan<byte> data)
+    {
+        List<BuildingSpawn> buildings = new List<BuildingSpawn>();
+        for (int i = 0; i < ObjectCount; i++)
+        {
+            ReadOnlySpan<byte> levelObject = data.Slice(ObjectsOffset + i * ObjectSize, ObjectSize);
+            if (levelObject[ClassOffset] != BuildingClass)
+            {
+                continue;
+            }
+
+            int x = BinaryPrimitives.ReadUInt16LittleEndian(levelObject[XOffset..]);
+            int y = BinaryPrimitives.ReadUInt16LittleEndian(levelObject[YOffset..]);
+            int angle = BinaryPrimitives.ReadUInt16LittleEndian(levelObject[BuildingAngleOffset..]);
+            buildings.Add(new BuildingSpawn(
+                levelObject[ModelOffset],
+                levelObject[TribeOffset],
+                column: x / LevelMap.PositionUnitsPerCell,
+                row: LevelMap.Size - 1 - y / LevelMap.PositionUnitsPerCell,
+                rotation: angle / AngleUnitsPerQuarterTurn % 4));
+        }
+
+        return buildings;
     }
 
     private static int CompareByTribe(ShamanSpawn left, ShamanSpawn right)

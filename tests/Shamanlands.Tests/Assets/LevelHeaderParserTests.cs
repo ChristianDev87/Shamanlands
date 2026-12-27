@@ -39,6 +39,14 @@ public sealed class LevelHeaderParserTests
     }
 
     [Fact]
+    public void Parse_ModelBank_ReturnsIndex()
+    {
+        _data[ThemeOffset + 1] = 6;
+
+        Assert.Equal(6, LevelHeaderParser.Parse(new AssetFile("test.hdr", _data)).ModelBankIndex);
+    }
+
+    [Fact]
     public void Parse_UnknownTheme_ThrowsAssetException()
     {
         _data[ThemeOffset] = 36;

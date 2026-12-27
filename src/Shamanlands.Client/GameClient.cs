@@ -1,6 +1,7 @@
 using Godot;
 using Shamanlands.Assets;
 using Shamanlands.Assets.Cameras;
+using Shamanlands.Assets.Models;
 using Shamanlands.Assets.Themes;
 using Shamanlands.Client.Assets;
 using Shamanlands.Client.Cameras;
@@ -18,6 +19,7 @@ public sealed class GameClient
     private readonly Window _window;
     private readonly TerrainMaterials _materials;
     private readonly TerrainRenderer _terrainRenderer;
+    private readonly BuildingRenderer _buildingRenderer;
     private readonly SkyRenderer _skyRenderer;
     private readonly GlobeRenderer _globeRenderer;
     private readonly CameraController _camera;
@@ -35,6 +37,7 @@ public sealed class GameClient
         _window.Msaa3D = Viewport.Msaa.Msaa4X;
         _materials = new TerrainMaterials();
         _terrainRenderer = new TerrainRenderer(window, _materials);
+        _buildingRenderer = new BuildingRenderer(window, _materials);
         _skyRenderer = new SkyRenderer(window);
         _camera = new CameraController(window);
         _globeRenderer = new GlobeRenderer(window, _materials);
@@ -130,12 +133,26 @@ public sealed class GameClient
     {
         TerrainTheme theme = LoadTheme(level.ThemeIndex);
         _session = new GameSession(level.Map, level.Seed);
-        _materials.SetMap(level.Map.Heightmap);
+        _materials.SetMap(level.Map);
         _materials.SetTheme(theme);
         _skyRenderer.SetTextures(theme.Sky);
         _terrainRenderer.SetMap(level.Map);
+        ShowBuildings(level);
         _camera.SetPose(level.StartCamera, level.Map.Heightmap.Grid.Size);
         _clouds.Reset();
+    }
+
+    private void ShowBuildings(Level level)
+    {
+        if (_installation is null)
+        {
+            _buildingRenderer.Clear();
+            return;
+        }
+
+        ModelTexture texture = new ModelTextureLoader(_installation).Load(level.ThemeIndex);
+        BuildingModelLoader modelLoader = new BuildingModelLoader(_installation, level.ModelBankIndex);
+        _buildingRenderer.SetBuildings(level.Map, modelLoader, texture);
     }
 
     private TerrainTheme LoadTheme(int index)

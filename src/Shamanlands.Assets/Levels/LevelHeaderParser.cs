@@ -8,6 +8,7 @@ public static class LevelHeaderParser
 {
     private const int FileSize = 616;
     private const int ThemeOffset = 96;
+    private const int ModelBankOffset = 97;
     private const int CameraXOffset = 612;
     private const int CameraYOffset = 613;
     private const int CameraHeadingOffset = 614;
@@ -31,7 +32,7 @@ public static class LevelHeaderParser
             throw new AssetException(file.Name, $"Unknown terrain theme {themeIndex}.");
         }
 
-        return new LevelHeader(themeIndex, ParseCamera(file.Data));
+        return new LevelHeader(themeIndex, file.Data[ModelBankOffset], ParseCamera(file.Data));
     }
 
     private static StartCamera? ParseCamera(ReadOnlySpan<byte> data)
