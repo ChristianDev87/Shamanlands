@@ -3,7 +3,9 @@
 name: Tests
 
 on:
+  # Other branches are checked by their pull request
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -22,8 +24,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet restore tests --locked-mode
-      - run: dotnet format tests/Shamanlands.Tests.csproj --no-restore --verify-no-changes
+      - run: dotnet restore tests/Shamanlands.Tests --locked-mode
+      - run: dotnet format tests/Shamanlands.Tests/Shamanlands.Tests.csproj --no-restore --verify-no-changes
 
   tests-windows:
     name: Tests (Windows)
@@ -33,8 +35,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet restore tests --locked-mode
-      - run: dotnet test --project tests --no-restore --configuration Release
+      - run: dotnet restore tests/Shamanlands.Tests --locked-mode
+      - run: dotnet test --project tests/Shamanlands.Tests --no-restore --configuration Release
 
   tests-linux:
     name: Tests (Linux)
@@ -44,8 +46,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet restore tests --locked-mode
-      - run: dotnet test --project tests --no-restore --configuration Release
+      - run: dotnet restore tests/Shamanlands.Tests --locked-mode
+      - run: dotnet test --project tests/Shamanlands.Tests --no-restore --configuration Release
 
   game-build-windows:
     name: Game Build (Windows)

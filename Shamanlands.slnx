@@ -1,12 +1,12 @@
 <Solution>
-  <Folder Name="/source/">
-    <Project Path="source/App/Shamanlands.csproj" DefaultStartup="true" />
-    <Project Path="source/Core/Shamanlands.Core.csproj" />
-    <Project Path="source/Original/Shamanlands.Original.csproj" />
-    <Project Path="source/Session/Shamanlands.Session.csproj" />
-    <Project Path="source/View/Shamanlands.View.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/Shamanlands/Shamanlands.csproj" DefaultStartup="true" />
+    <Project Path="src/Shamanlands.Assets/Shamanlands.Assets.csproj" />
+    <Project Path="src/Shamanlands.Client/Shamanlands.Client.csproj" />
+    <Project Path="src/Shamanlands.Core/Shamanlands.Core.csproj" />
+    <Project Path="src/Shamanlands.Game/Shamanlands.Game.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/Shamanlands.Tests.csproj" />
+    <Project Path="tests/Shamanlands.Tests/Shamanlands.Tests.csproj" />
   </Folder>
 </Solution>

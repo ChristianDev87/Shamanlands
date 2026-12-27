@@ -26,16 +26,16 @@ In meiner Ausbildung zum Softwareentwickler gehört KI inzwischen zum Alltag. Um
 
 ## Aufbau
 
-Los geht es in [source/App/Program.cs](source/App/Program.cs).
+Los geht es in [src/Shamanlands/Program.cs](src/Shamanlands/Program.cs).
 
-| Ordner | Aufgabe |
+| Projekt | Aufgabe |
 |---|---|
-| `source/Core` | Rechenkern mit allen Regeln. Kennt keine Grafik und rechnet nur mit ganzen Zahlen, damit jeder Rechner auf dasselbe Ergebnis kommt |
-| `source/Original` | liest die Dateien des gekauften Originals |
-| `source/Session` | eine laufende Partie, macht aus der vergangenen Zeit Takte |
-| `source/View` | Anzeige mit Godot |
-| `source/App` | das Programm selbst, lädt Godot als Bibliothek |
-| `tests` | Tests, auch für die Regeln des Codes |
+| `Shamanlands.Core` | Simulation mit allen Regeln. Kennt keine Grafik und rechnet nur mit ganzen Zahlen, damit jeder Rechner auf dasselbe Ergebnis kommt |
+| `Shamanlands.Assets` | liest die Dateien des gekauften Originals |
+| `Shamanlands.Game` | eine laufende Partie und das Laden der Level |
+| `Shamanlands.Client` | Darstellung und Eingabe mit Godot |
+| `Shamanlands` | das Programm selbst, startet Godot als Bibliothek |
+| `Shamanlands.Tests` | automatische Tests |
 
 Geschrieben ist alles in C#, nur die Shader für die Grafikkarte nicht.
 
@@ -66,8 +66,8 @@ Ausprobiert ist das Programm bisher nur unter Windows. Unter Linux laufen die Te
 Im Projektordner:
 
 ```sh
-dotnet run --project source/App
-dotnet test --project tests
+dotnet run --project src/Shamanlands
+dotnet test --project tests/Shamanlands.Tests
 ```
 
 Für die Tests allein braucht man weder Godot noch das Original.
