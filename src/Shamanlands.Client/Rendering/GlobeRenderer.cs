@@ -1,4 +1,5 @@
 using Godot;
+using Shamanlands.Client.Cameras;
 
 namespace Shamanlands.Client.Rendering;
 
@@ -12,6 +13,7 @@ internal sealed class GlobeRenderer
     public GlobeRenderer(Window window, TerrainMaterials materials)
     {
         _material = materials.Globe;
+        _material.SetShaderParameter("globe_radius", GlobeProjection.Radius);
         _screen = new ColorRect
         {
             Material = _material,

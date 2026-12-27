@@ -14,9 +14,13 @@ internal sealed class PersonAnimationSet
     private const int WildmanScoopingWater = 4;
     private const int FollowerWalking = 5;
     private const int FollowerStanding = 6;
+    private const int FollowerRefusing = 12;
     private const int PreacherStanding = 21;
     private const int FirstShamanStanding = 53;
     private const int FirstShamanWalking = 77;
+
+    // People who refuse keep this frame, with both arms up
+    private const int RefusingFrame = 1;
 
     // The original only has the colors of four tribes
     private const int TribeColorCount = 4;
@@ -61,15 +65,22 @@ internal sealed class PersonAnimationSet
     {
         int index = GetAnimationIndex(type, tribe, activity);
         PersonEquipment equipment = GetEquipment(type);
+        int firstFrame = 0;
         int frameCount = _loader.LoadAnimation(index, direction: 0, equipment, tribe).Count;
+        if (index == FollowerRefusing)
+        {
+            firstFrame = RefusingFrame;
+            frameCount = 1;
+        }
+
         int firstCell = -1;
         for (int direction = 0; direction < PersonAnimationParser.DirectionCount; direction++)
         {
-            IReadOnlyList<Sprite> images = _loader.LoadAnimation(index, direction, equipment, tribe);
+            IReadOnlyList<AnimationFrame> frames = _loader.LoadAnimation(index, direction, equipment, tribe);
             for (int frame = 0; frame < frameCount; frame++)
             {
                 // Some animations have fewer frames in one direction. They keep the last one
-                int cell = _atlas.AddPerson(images[Math.Min(frame, images.Count - 1)]);
+                int cell = _atlas.AddPerson(frames[Math.Min(firstFrame + frame, frames.Count - 1)]);
                 if (firstCell < 0)
                 {
                     firstCell = cell;
@@ -101,6 +112,8 @@ internal sealed class PersonAnimationSet
                 return FirstShamanWalking + tribe;
             case PersonType.Shaman:
                 return FirstShamanStanding + tribe;
+            case not PersonType.Shaman when activity == PersonActivity.Refusing:
+                return FollowerRefusing;
             case PersonType.Preacher when !isWalking:
                 return PreacherStanding;
             default:

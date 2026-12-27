@@ -21,6 +21,8 @@ public static class PersonAnimationParser
     private const int AnimationEntrySize = 4;
 
     private const int FrameSize = 8;
+    private const int WidthOffset = 2;
+    private const int HeightOffset = 3;
     private const int NextFrameOffset = 6;
 
     // Offsets within an element
@@ -49,23 +51,25 @@ public static class PersonAnimationParser
     private const int WeaponLayer = 0x20;
     private const int PreacherLayer = 0x30;
 
-    /// <summary>Returns the images of an animation.</summary>
+    /// <summary>Returns the frames of an animation.</summary>
     /// <param name="bank">The animation bank.</param>
     /// <param name="animation">Index of the animation.</param>
     /// <param name="direction">Direction from 0 (towards the camera) to 4 (away from the camera).</param>
     /// <param name="equipment">The equipment of the person.</param>
     /// <param name="tribe">Index of the tribe whose color is worn.</param>
     /// <exception cref="AssetException">A file is invalid.</exception>
-    public static IReadOnlyList<Sprite> Parse(
+    public static IReadOnlyList<AnimationFrame> Parse(
         AnimationBank bank, int animation, int direction, PersonEquipment equipment, int tribe)
     {
-        List<Sprite> images = new List<Sprite>();
+        List<AnimationFrame> frames = new List<AnimationFrame>();
         foreach (int frame in FindFrames(bank, animation, direction))
         {
-            images.Add(ComposeImage(bank, frame, equipment, tribe));
+            ReadOnlySpan<byte> record = GetRecord(bank.Frames, frame, FrameSize);
+            Sprite image = ComposeImage(bank, frame, equipment, tribe);
+            frames.Add(new AnimationFrame(image, record[WidthOffset], record[HeightOffset]));
         }
 
-        return images;
+        return frames;
     }
 
     private static List<int> FindFrames(AnimationBank bank, int animation, int direction)

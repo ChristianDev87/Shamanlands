@@ -8,8 +8,9 @@ uniform vec2 screen_size;
 // Transition from the map view (0) to the globe view (1)
 uniform float transition;
 
-// Relative to the screen height, measured in the original
-const float GLOBE_RADIUS = 0.40;
+// Relative to the screen height
+uniform float globe_radius = 0.4;
+
 const float ATMOSPHERE_WIDTH = 0.035;
 const float START_SCALE = 6.0;
 
@@ -38,7 +39,7 @@ vec3 get_surface_color(vec2 position) {
 void fragment() {
 	vec2 offset = (UV - 0.5) * screen_size / screen_size.y;
 	float scale = mix(START_SCALE, 1.0, smoothstep(0.0, 1.0, transition));
-	float radius = length(offset) / (GLOBE_RADIUS * scale);
+	float radius = length(offset) / (globe_radius * scale);
 	vec3 color = SPACE_COLOR + step(1.0 - STAR_DENSITY, hash(floor(UV * screen_size / STAR_SIZE))) * STAR_BRIGHTNESS;
 	if (radius < 1.0) {
 		vec2 direction = offset / max(length(offset), 0.00001);

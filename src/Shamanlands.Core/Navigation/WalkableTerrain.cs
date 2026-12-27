@@ -64,6 +64,13 @@ public sealed class WalkableTerrain
         return position & (MapWidth - 1);
     }
 
+    /// <summary>Returns a cell inside the map. Cells beyond the edge continue on the other side.</summary>
+    public Cell Wrap(Cell cell)
+    {
+        int mask = Heightmap.Grid.Size - 1;
+        return new Cell(cell.X & mask, cell.Y & mask);
+    }
+
     /// <summary>Returns the shortest signed distance between two coordinates.</summary>
     public int GetOffset(int from, int to)
     {
@@ -95,6 +102,42 @@ public sealed class WalkableTerrain
     {
         Cell cell = GetCell(x, y);
         return HasFooting(cell) || HasFooting(cell, x % UnitsPerCell >= HalfCell, y % UnitsPerCell >= HalfCell);
+    }
+
+    /// <summary>
+    /// Returns whether people only leave the cell. Some of the original levels start with people inside of buildings or
+    /// in shallow water.
+    /// </summary>
+    public bool IsTrapped(Cell cell)
+    {
+        return IsOccupied(cell) || !Heightmap.IsLand(cell);
+    }
+
+    /// <summary>Returns the cell itself or, if people can only leave it, the nearest cell with footing.</summary>
+    public Cell FindExit(Cell cell)
+    {
+        const int Radius = 5;
+        if (!IsTrapped(cell))
+        {
+            return cell;
+        }
+
+        Cell nearest = cell;
+        int nearestDistance = int.MaxValue;
+        for (int y = -Radius; y <= Radius; y++)
+        {
+            for (int x = -Radius; x <= Radius; x++)
+            {
+                int distance = x * x + y * y;
+                if (distance < nearestDistance && HasFooting(cell + new Cell(x, y)))
+                {
+                    nearestDistance = distance;
+                    nearest = cell + new Cell(x, y);
+                }
+            }
+        }
+
+        return nearest;
     }
 
     /// <summary>

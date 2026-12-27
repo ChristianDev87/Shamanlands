@@ -16,15 +16,22 @@ internal sealed class CameraInput
     }
 
     /// <summary>Returns the normalized movement direction relative to the camera, or zero.</summary>
-    public Vector2 GetMovement()
+    /// <param name="isEdgeScrollingEnabled">Whether the mouse moves the camera at the edges of the screen.</param>
+    /// <param name="isGlobe">Whether the left and right keys move the camera instead of rotating it.</param>
+    public Vector2 GetMovement(bool isEdgeScrollingEnabled, bool isGlobe)
     {
-        bool isStrafing = Input.IsPhysicalKeyPressed(Key.Ctrl);
+        bool isStrafing = isGlobe || Input.IsPhysicalKeyPressed(Key.Ctrl);
         bool left = Input.IsPhysicalKeyPressed(Key.A) || (isStrafing && Input.IsPhysicalKeyPressed(Key.Left));
         bool right = Input.IsPhysicalKeyPressed(Key.D) || (isStrafing && Input.IsPhysicalKeyPressed(Key.Right));
         bool forward = Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up);
         bool backward = Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.Down);
         Vector2 movement = new Vector2(GetAxis(left, right), GetAxis(forward, backward));
-        return (movement + GetEdgeScrolling()).Normalized();
+        if (isEdgeScrollingEnabled)
+        {
+            movement += GetEdgeScrolling();
+        }
+
+        return movement.Normalized();
     }
 
     /// <summary>Returns the rotation direction: 1 for left, -1 for right, or zero.</summary>

@@ -31,11 +31,24 @@ public sealed class PersonAnimationParserTests
     }
 
     [Fact]
+    public void Parse_Frame_ReturnsStoredSize()
+    {
+        AddElement(1, sprite: 0, x: 0, flags: 0, next: 0);
+        _frames[1 * 8 + 2] = 21;
+        _frames[1 * 8 + 3] = 26;
+
+        AnimationFrame frame = Parse(PersonEquipment.None, tribe: 0)[0];
+
+        Assert.Equal(21, frame.Width);
+        Assert.Equal(26, frame.Height);
+    }
+
+    [Fact]
     public void Parse_Body_DrawsAtFoot()
     {
         AddElement(1, sprite: 0, x: 0, flags: 0, next: 0);
 
-        Sprite image = Parse(PersonEquipment.None, tribe: 0)[0];
+        Sprite image = Parse(PersonEquipment.None, tribe: 0)[0].Image;
 
         Assert.Equal(5, image.Pixels[FootPixel]);
         Assert.Equal(6, image.Pixels[FootPixel + 1]);
@@ -46,7 +59,7 @@ public sealed class PersonAnimationParserTests
     {
         AddElement(1, sprite: 0, x: 0, flags: 1, next: 0);
 
-        Assert.Equal(6, Parse(PersonEquipment.None, tribe: 0)[0].Pixels[FootPixel]);
+        Assert.Equal(6, Parse(PersonEquipment.None, tribe: 0)[0].Image.Pixels[FootPixel]);
     }
 
     [Fact]
@@ -55,7 +68,7 @@ public sealed class PersonAnimationParserTests
         AddElement(1, sprite: 0, x: -1, flags: 4, next: 2);
         AddElement(2, sprite: 0, x: 0, flags: 0, next: 0);
 
-        Sprite image = Parse(PersonEquipment.None, tribe: 0)[0];
+        Sprite image = Parse(PersonEquipment.None, tribe: 0)[0].Image;
 
         Assert.Equal(PixelKind.Shadow, image.PixelKinds[FootPixel - 1]);
         Assert.Equal(PixelKind.Opaque, image.PixelKinds[FootPixel]);
@@ -72,7 +85,7 @@ public sealed class PersonAnimationParserTests
     {
         AddElement(1, sprite: 0, x: 0, flags, next: 0);
 
-        Assert.Equal(isVisible, Parse(equipment, tribe)[0].PixelKinds[FootPixel] == PixelKind.Opaque);
+        Assert.Equal(isVisible, Parse(equipment, tribe)[0].Image.PixelKinds[FootPixel] == PixelKind.Opaque);
     }
 
     [Fact]
@@ -83,7 +96,7 @@ public sealed class PersonAnimationParserTests
         Assert.Throws<AssetException>(() => Parse(PersonEquipment.None, tribe: 0));
     }
 
-    private IReadOnlyList<Sprite> Parse(PersonEquipment equipment, int tribe)
+    private IReadOnlyList<AnimationFrame> Parse(PersonEquipment equipment, int tribe)
     {
         byte[] sprites = SpriteArchive.Create(2, 1, new byte[] { 2, 5, 6, 0 });
         AnimationBank bank = new AnimationBank(

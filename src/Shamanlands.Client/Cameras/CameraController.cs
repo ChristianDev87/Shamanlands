@@ -17,6 +17,9 @@ internal sealed class CameraController
     private const float DecelerationRate = 40;
     private const float ZoomDuration = 0.6f;
 
+    // Parts of the map per second
+    private const float GlobeMovementSpeed = 0.28f;
+
     private const float MouseSensitivity = 0.005f;
     private const float ReferenceScreenHeight = 480;
     private const float NearPlane = 1;
@@ -27,6 +30,7 @@ internal sealed class CameraController
 
     private ZoomLevels _zoomLevels = new ZoomLevels();
     private int _zoomLevel = 1;
+    private int _lastMapZoomLevel = 1;
     private CameraSettings _settings;
     private CameraSettings _previousSettings;
     private float _zoomProgress = 1;
@@ -46,6 +50,18 @@ internal sealed class CameraController
         _previousSettings = _settings;
         window.AddChild(_camera);
     }
+
+    /// <summary>Gets the camera of the scene.</summary>
+    public Camera3D Camera
+    {
+        get
+        {
+            return _camera;
+        }
+    }
+
+    /// <summary>Gets or sets whether the mouse moves the camera at the edges of the screen.</summary>
+    public bool IsEdgeScrollingEnabled { get; set; } = true;
 
     /// <summary>Gets the point at sea level that the camera looks at.</summary>
     public Vector3 Target
@@ -67,6 +83,15 @@ internal sealed class CameraController
 
     /// <summary>Gets the transition from the map view (0) to the globe view (1).</summary>
     public float GlobeTransition { get; private set; }
+
+    /// <summary>Gets the direction to the right on the map.</summary>
+    public Vector2 RightDirection
+    {
+        get
+        {
+            return Vector2.Right.Rotated(-_yaw);
+        }
+    }
 
     /// <summary>Gets the clockwise rotation from north in turns.</summary>
     public float Heading
@@ -150,7 +175,7 @@ internal sealed class CameraController
         LastMovement = Vector2.Zero;
     }
 
-    /// <summary>Handles zooming and mouse rotation.</summary>
+    /// <summary>Handles zooming, the globe view and mouse rotation.</summary>
     public void HandleInput(InputEvent inputEvent)
     {
         switch (inputEvent)
@@ -163,7 +188,14 @@ internal sealed class CameraController
             case InputEventKey { Pressed: true, Echo: false, Keycode: Key.Minus or Key.KpSubtract }:
                 SetZoomLevel(_zoomLevel + 1);
                 break;
-            case InputEventMouseMotion motion when motion.ButtonMask.HasFlag(MouseButtonMask.Right) && !IsGlobeSelected:
+            case InputEventKey { Pressed: true, Echo: false, Keycode: Key.Enter or Key.KpEnter }:
+                ToggleGlobe();
+                break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } button
+                when IsGlobeSelected:
+                LeaveGlobe(button.Position);
+                break;
+            case InputEventMouseMotion motion when motion.ButtonMask.HasFlag(MouseButtonMask.Middle) && !IsGlobeSelected:
                 _yaw -= motion.Relative.X * MouseSensitivity;
                 break;
         }
@@ -182,15 +214,44 @@ internal sealed class CameraController
         int newLevel = Math.Clamp(level, 0, _zoomLevels.Count);
         if (newLevel != _zoomLevel)
         {
+            if (!IsGlobeSelected)
+            {
+                _lastMapZoomLevel = _zoomLevel;
+            }
+
             _zoomLevel = newLevel;
             _previousSettings = _settings;
             _zoomProgress = 0;
         }
     }
 
+    private void ToggleGlobe()
+    {
+        if (IsGlobeSelected)
+        {
+            SetZoomLevel(_lastMapZoomLevel);
+        }
+        else
+        {
+            SetZoomLevel(_zoomLevels.Count);
+        }
+    }
+
+    /// <summary>Returns to the map. A click on the globe also moves the camera to this point.</summary>
+    private void LeaveGlobe(Vector2 screenPosition)
+    {
+        Vector2? offset = GlobeProjection.FindOffset(screenPosition, _camera.GetViewport().GetVisibleRect().Size, _mapSize);
+        if (offset is not null)
+        {
+            _target = (_target + offset.Value).PosMod(_mapSize);
+        }
+
+        SetZoomLevel(_lastMapZoomLevel);
+    }
+
     private void UpdateMovement(float deltaTime)
     {
-        Vector2 movement = _input.GetMovement();
+        Vector2 movement = _input.GetMovement(IsEdgeScrollingEnabled, IsGlobeSelected);
         float rotation = CameraInput.GetRotation();
         float damping = MathF.Exp(-DecelerationRate * deltaTime);
         if (movement == Vector2.Zero)
@@ -199,7 +260,7 @@ internal sealed class CameraController
         }
         else
         {
-            _velocity = movement * MovementSpeed;
+            _velocity = movement * GetMovementSpeed();
         }
 
         if (rotation == 0)
@@ -225,6 +286,16 @@ internal sealed class CameraController
         }
 
         _target = _target.PosMod(_mapSize);
+    }
+
+    private float GetMovementSpeed()
+    {
+        if (IsGlobeSelected)
+        {
+            return GlobeMovementSpeed * _mapSize;
+        }
+
+        return MovementSpeed;
     }
 
     private void UpdateZoom(float deltaTime)

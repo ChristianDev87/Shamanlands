@@ -1,4 +1,5 @@
 using Shamanlands.Core.MapGeneration;
+using Shamanlands.Core.People;
 using Shamanlands.Core.Simulation;
 
 namespace Shamanlands.Game;
@@ -6,6 +7,9 @@ namespace Shamanlands.Game;
 /// <summary>A running game: the simulation and its clock.</summary>
 public sealed class GameSession
 {
+    /// <summary>Tribe of the player. In the original the player is always blue.</summary>
+    public const int PlayerTribe = 0;
+
     private readonly FixedTimestep _timestep = new FixedTimestep(World.TicksPerSecond);
 
     /// <summary>Starts a new game.</summary>
@@ -16,6 +20,9 @@ public sealed class GameSession
 
     /// <summary>Gets the simulation.</summary>
     public World World { get; }
+
+    /// <summary>Gets the people that are selected by the player.</summary>
+    public Selection Selection { get; } = new Selection();
 
     /// <summary>Gets the time since the start in ticks, including the fraction of the current tick.</summary>
     public double TickTime
@@ -33,6 +40,23 @@ public sealed class GameSession
         {
             return _timestep.Alpha;
         }
+    }
+
+    /// <summary>Sends the selected people to a position in map units.</summary>
+    public void SendSelection(int x, int y)
+    {
+        if (Selection.People.Count == 0)
+        {
+            return;
+        }
+
+        List<int> personIds = new List<int>();
+        foreach (Person person in Selection.People)
+        {
+            personIds.Add(person.Id);
+        }
+
+        World.Enqueue(new WalkCommand(PlayerTribe, personIds, x, y));
     }
 
     /// <summary>Advances the simulation by the time of a frame.</summary>
