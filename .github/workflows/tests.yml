@@ -1,5 +1,5 @@
-# Rules, shape, all tests and the whole program with Godot. Nothing here needs the original game, and nothing that does
-# may be added: tests with its files run only on a computer that has it
+# Style, all tests and the whole program with Godot. Nothing here needs the original game, and nothing that does may be
+# added: tests with its files run only on a computer that has it
 name: Tests
 
 on:
@@ -10,60 +10,56 @@ on:
 permissions:
   contents: read
 
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
 jobs:
   code-style:
     name: Code Style
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-dotnet@v6
         with:
-          python-version: "3.12"
-      - run: python tools/check_rules_test.py
-      - run: python tools/check_rules.py
-      - run: pip install clang-format==23.1.8
-      - run: find source tests -name "*.h" -o -name "*.cpp" | xargs clang-format --dry-run --Werror
+          global-json-file: global.json
+      - run: dotnet restore tests --locked-mode
+      - run: dotnet format tests/Shamanlands.Tests.csproj --no-restore --verify-no-changes
 
   tests-windows:
     name: Tests (Windows)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - run: cmake -B build -A x64 -DTRIBES_BUILD_VIEW=OFF
-      - run: cmake --build build --config Release
-      - run: ctest --test-dir build -C Release --output-on-failure
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet restore tests --locked-mode
+      - run: dotnet test --project tests --no-restore --configuration Release
 
   tests-linux:
     name: Tests (Linux)
     runs-on: ubuntu-latest
-    container: gcc:15
     steps:
       - uses: actions/checkout@v7
-      - run: apt-get update && apt-get install -y cmake ninja-build
-      - run: cmake -B build -G Ninja -DTRIBES_BUILD_VIEW=OFF
-      - run: cmake --build build
-      - run: ctest --test-dir build --output-on-failure
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet restore tests --locked-mode
+      - run: dotnet test --project tests --no-restore --configuration Release
 
   game-build-windows:
     name: Game Build (Windows)
-    # Takes long, so only for what arrives on main. Other branches get the three quick jobs
+    # Downloads Godot for every system, so only for what arrives on main. Other branches get the three quick jobs
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
-    timeout-minutes: 350
-    # Two runs at once would both build Godot
-    concurrency: godot
     steps:
       - uses: actions/checkout@v7
-      # The build makes Godot when it is missing, exactly as on any other computer. It takes long, so the result is kept
-      - uses: actions/cache@v6
+      - uses: actions/setup-dotnet@v6
         with:
-          path: libraries/godot
-          key: godot-${{ hashFiles('cmake/build_godot.cmake', 'cmake/foreign_code.cmake') }}
-          restore-keys: godot-
-      - run: cmake -B build -A x64
-      - run: cmake --build build --config Release --parallel
-      - run: ctest --test-dir build -C Release --output-on-failure
+          global-json-file: global.json
+      - run: dotnet restore --locked-mode
+      - run: dotnet build --no-restore --configuration Release
       - name: Start the game without a window
         shell: bash
         timeout-minutes: 2
-        run: build/game/Shamanlands.exe --headless --quit-after 60
+        run: build/bin/Shamanlands/release/Shamanlands.exe --headless --quit-after 60

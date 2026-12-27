@@ -1,0 +1,19 @@
+<Project>
+  <!-- Applies to every project in this folder -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Everything that is built lies in one folder -->
+    <ArtifactsPath>$(MSBuildThisFileDirectory)build</ArtifactsPath>
+    <!-- Warnings are errors, also those about style and missing descriptions -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Foreign packages are only accepted with the content noted in packages.lock.json -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- Godot brings generators for scripts of its editor along, there are none here -->
+    <TwoDogRemoveDuplicateGodotAnalyzers>true</TwoDogRemoveDuplicateGodotAnalyzers>
+  </PropertyGroup>
+</Project>

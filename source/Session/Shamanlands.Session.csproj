@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Core/Shamanlands.Core.csproj" />
+    <ProjectReference Include="../Original/Shamanlands.Original.csproj" />
+  </ItemGroup>
+</Project>

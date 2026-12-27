@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/source/">
+    <Project Path="source/App/Shamanlands.csproj" DefaultStartup="true" />
+    <Project Path="source/Core/Shamanlands.Core.csproj" />
+    <Project Path="source/Original/Shamanlands.Original.csproj" />
+    <Project Path="source/Session/Shamanlands.Session.csproj" />
+    <Project Path="source/View/Shamanlands.View.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Shamanlands.Tests.csproj" />
+  </Folder>
+</Solution>

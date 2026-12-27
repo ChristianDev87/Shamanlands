@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- Godot 4.7.1 as a library, the fourth number belongs to 2dog -->
+    <PackageReference Include="2dog.engine" Version="4.7.1.73" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Shamanlands.Core.csproj" />
+    <ProjectReference Include="../Original/Shamanlands.Original.csproj" />
+    <ProjectReference Include="../Session/Shamanlands.Session.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- What Godot calls res://, a folder next to the program -->
+    <Content Include="data/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

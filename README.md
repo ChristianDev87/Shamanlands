@@ -2,7 +2,7 @@
 
 *Shamanlands ist ein Arbeitstitel. Der endgültige Name steht noch nicht fest.*
 
-Ein Lernprojekt in C++. Ich möchte verstehen, wie ein Echtzeit-Strategiespiel im Inneren funktioniert, am Beispiel eines Spiels, das ich mag: *Populous: The Beginning* von 1998.
+Ein Lernprojekt in C#. Ich möchte verstehen, wie ein Echtzeit-Strategiespiel im Inneren funktioniert, am Beispiel eines Spiels, das ich mag: *Populous: The Beginning* von 1998.
 
 Shamanlands setzt dafür auf dem gekauften Original auf, ähnlich wie eine Erweiterung. Es soll dessen Dateien lesen, sie mit eigenem Code deuten und das Spiel damit ablaufen lassen.
 
@@ -26,28 +26,28 @@ In meiner Ausbildung zum Softwareentwickler gehört KI inzwischen zum Alltag. Um
 
 ## Aufbau
 
-Los geht es in [source/app/main.cpp](source/app/main.cpp).
+Los geht es in [source/App/Program.cs](source/App/Program.cs).
 
 | Ordner | Aufgabe |
 |---|---|
-| `source/core` | Rechenkern mit allen Regeln. Kennt keine Grafik und rechnet nur mit ganzen Zahlen, damit jeder Rechner auf dasselbe Ergebnis kommt |
-| `source/session` | eine laufende Partie, macht aus der vergangenen Zeit Takte |
-| `source/view` | Anzeige mit Godot |
-| `source/app` | das Programm selbst, lädt Godot als Bibliothek |
-| `tests` | Tests für Kern und Partie |
-| `cmake` | Bauanleitung, holt und baut auch Godot |
-| `tools` | Prüfungen für den Code |
-| `libraries` | entsteht beim ersten Build, enthält Godot und die Werkzeuge dafür |
+| `source/Core` | Rechenkern mit allen Regeln. Kennt keine Grafik und rechnet nur mit ganzen Zahlen, damit jeder Rechner auf dasselbe Ergebnis kommt |
+| `source/Original` | liest die Dateien des gekauften Originals |
+| `source/Session` | eine laufende Partie, macht aus der vergangenen Zeit Takte |
+| `source/View` | Anzeige mit Godot |
+| `source/App` | das Programm selbst, lädt Godot als Bibliothek |
+| `tests` | Tests, auch für die Regeln des Codes |
 
-Das Programm ist vollständig in C++ geschrieben, nur die Prüfungen in `tools` sind in Python.
+Geschrieben ist alles in C#, nur die Shader für die Grafikkarte nicht.
 
 ## Bauen und starten
 
-Das ganze Programm läuft bisher nur unter Windows. Installiert sein müssen:
+Installiert sein müssen:
 
 - [Git](https://git-scm.com)
-- ein Compiler für C++23, geprüft sind Visual Studio 2026 und GCC 15
-- CMake ab 3.25, das bringen Visual Studio und CLion schon mit
+- das [.NET SDK 10](https://dotnet.microsoft.com/download)
+- am besten eine Entwicklungsumgebung für C#:
+  - [Visual Studio 2026](https://visualstudio.microsoft.com/de/) mit der Workload „.NET-Desktopentwicklung“, sie bringt das SDK schon mit
+  - [Rider](https://www.jetbrains.com/rider/)
 
 Dann das Projekt holen:
 
@@ -55,28 +55,22 @@ Dann das Projekt holen:
 git clone https://github.com/ChristianDev87/Shamanlands.git
 ```
 
-Den Ordner in Visual Studio oder CLion öffnen, `Shamanlands` auswählen und starten. Alles Weitere holt sich der Build selbst und legt es im Projektordner ab, installiert wird nichts.
+`Shamanlands.slnx` öffnen, `Shamanlands` auswählen und starten.
 
-**Der erste Build dauert länger.** Godot wird dabei einmal heruntergeladen und als Bibliothek gebaut, je nach Rechner in etwa 5 bis 60 Minuten. Im Build-Fenster sieht man dabei zu. Das Ergebnis liegt danach im Ordner `libraries` und wird bei jedem weiteren Build wiederverwendet, auch wenn man den Build-Ordner löscht.
+Beim ersten Mal lädt sich das Projekt Godot 4.7.1 als fertiges Paket ([2dog](https://github.com/outfox/2dog)). Weil Pakete für alle Systeme dabei sind, sind das etwa 1,4 GB.
 
-Ohne Entwicklungsumgebung geht es genauso:
+Ausprobiert ist das Programm bisher nur unter Windows. Unter Linux laufen die Tests.
 
-```sh
-cmake -B build
-cmake --build build --config Release
-```
+### Im Terminal
 
-Das fertige Programm liegt dann in `build/game`.
-
-### Nur die Tests
-
-Dafür braucht man weder Godot noch das Original, und es geht auch unter Linux:
+Im Projektordner:
 
 ```sh
-cmake -B build/tests -DTRIBES_BUILD_VIEW=OFF
-cmake --build build/tests --config Release
-ctest --test-dir build/tests -C Release --output-on-failure
+dotnet run --project source/App
+dotnet test --project tests
 ```
+
+Für die Tests allein braucht man weder Godot noch das Original.
 
 ## Mitmachen
 
@@ -88,4 +82,4 @@ Ein privates Lernprojekt ohne Gewinnabsicht, ohne Verbindung zu Electronic Arts.
 
 Für den eigenen Code ist noch keine Lizenz festgelegt. Wer ihn verwenden möchte, fragt bitte vorher.
 
-Benutzt werden [Godot](https://github.com/godotengine/godot), [godot-cpp](https://github.com/godotengine/godot-cpp) und für die Tests [doctest](https://github.com/doctest/doctest), alle unter der MIT-Lizenz.
+Benutzt werden [Godot](https://github.com/godotengine/godot) und [2dog](https://github.com/outfox/2dog) unter der MIT-Lizenz, für die Tests [xUnit](https://github.com/xunit/xunit) unter der Apache-Lizenz 2.0.

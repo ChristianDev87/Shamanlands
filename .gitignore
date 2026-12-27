@@ -1,19 +1,11 @@
-# Foreign code, downloaded and built by itself
-libraries/
-
-# Build folders
+# Everything that is built
 build/
-out/
-cmake-build-*/
+TestResults/
 
-# CLion
+# Rider and other tools of JetBrains
 .idea/
 
 # Visual Studio and Visual Studio Code
 .vs/
 .vscode/
 *.user
-CMakeUserPresets.json
-
-# Python
-__pycache__/
