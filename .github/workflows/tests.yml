@@ -61,7 +61,7 @@ jobs:
           key: godot-${{ hashFiles('cmake/build_godot.cmake', 'cmake/foreign_code.cmake') }}
           restore-keys: godot-
       - run: cmake -B build -A x64
-      - run: cmake --build build --config Release --parallel 4
+      - run: cmake --build build --config Release --parallel
       - run: ctest --test-dir build -C Release --output-on-failure
       - name: Start the game without a window
         shell: bash
