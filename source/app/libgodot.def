@@ -1,0 +1,4 @@
+LIBRARY libgodot.dll
+EXPORTS
+	libgodot_create_godot_instance
+	libgodot_destroy_godot_instance

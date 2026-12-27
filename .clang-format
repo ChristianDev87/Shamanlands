@@ -1,0 +1,23 @@
+# Close to the style of Godot, but with braces everywhere and at most 120 characters
+BasedOnStyle: LLVM
+Standard: Latest
+ColumnLimit: 120
+UseTab: Always
+TabWidth: 4
+IndentWidth: 4
+ContinuationIndentWidth: 8
+ConstructorInitializerIndentWidth: 8
+AccessModifierOffset: -4
+AlignAfterOpenBracket: DontAlign
+AlignOperands: DontAlign
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+BreakTemplateDeclarations: Yes
+InsertBraces: true
+InsertNewlineAtEOF: true
+SeparateDefinitionBlocks: Always
+IncludeBlocks: Preserve
+SortIncludes: CaseInsensitive
+KeepEmptyLines: { AtEndOfFile: false, AtStartOfBlock: false, AtStartOfFile: false }
+MaxEmptyLinesToKeep: 1

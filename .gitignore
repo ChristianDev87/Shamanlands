@@ -1,0 +1,19 @@
+# Foreign code, downloaded and built by itself
+libraries/
+
+# Build folders
+build/
+out/
+cmake-build-*/
+
+# CLion
+.idea/
+
+# Visual Studio and Visual Studio Code
+.vs/
+.vscode/
+*.user
+CMakeUserPresets.json
+
+# Python
+__pycache__/
