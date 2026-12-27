@@ -22,6 +22,7 @@ public sealed class GameClient
     private readonly GlobeRenderer _globeRenderer;
     private readonly CameraController _camera;
     private readonly StatusOverlay _statusOverlay;
+    private readonly CloudMotion _clouds = new CloudMotion();
     private readonly LevelSelection _levelSelection = new LevelSelection();
 
     private GameInstallation? _installation;
@@ -53,12 +54,15 @@ public sealed class GameClient
             _materials.SetTickTime(_session.TickTime);
         }
 
-        _camera.Update((float)frameTime.TotalSeconds);
+        float deltaTime = (float)frameTime.TotalSeconds;
+        _camera.Update(deltaTime);
         _materials.SetCamera(_camera.Target, _camera.Curvature, _camera.HorizonDistance);
 
         Vector2I windowSize = _window.Size;
         float aspectRatio = (float)windowSize.X / windowSize.Y;
-        _skyRenderer.SetView(aspectRatio, _camera.HorizonPosition, _camera.Heading, _camera.Travel);
+        _skyRenderer.SetView(aspectRatio, _camera.HorizonPosition);
+        _clouds.Update(deltaTime, _camera.Heading, _camera.LastMovement);
+        _skyRenderer.SetClouds(_clouds);
         _globeRenderer.SetTransition(_camera.GlobeTransition);
     }
 
@@ -131,6 +135,7 @@ public sealed class GameClient
         _skyRenderer.SetTextures(theme.Sky);
         _terrainRenderer.SetMap(level.Map);
         _camera.SetPose(level.StartCamera, level.Map.Heightmap.Grid.Size);
+        _clouds.Reset();
     }
 
     private TerrainTheme LoadTheme(int index)

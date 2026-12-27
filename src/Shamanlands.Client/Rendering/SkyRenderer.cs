@@ -40,21 +40,43 @@ internal sealed class SkyRenderer
         }
 
         _material.SetShaderParameter("gradient_texture", TextureFactory.CreateFromPng(textures.Gradient));
-        _material.SetShaderParameter("lower_clouds_texture", TextureFactory.CreateFromPng(textures.LowerClouds));
-        _material.SetShaderParameter("upper_clouds_texture", TextureFactory.CreateFromPng(textures.UpperClouds));
+        _material.SetShaderParameter("lower_clouds_texture", CreateCloudTexture(textures.LowerClouds));
+        _material.SetShaderParameter("upper_clouds_texture", CreateCloudTexture(textures.UpperClouds));
         _environment.BackgroundMode = Godot.Environment.BGMode.Sky;
     }
 
-    /// <summary>Aligns the sky with the camera.</summary>
+    /// <summary>Aligns the sky with the screen.</summary>
     /// <param name="aspectRatio">Width of the screen divided by its height.</param>
     /// <param name="horizonPosition">Vertical screen position of the horizon from 0 (top) to 1 (bottom).</param>
-    /// <param name="heading">Clockwise camera rotation in turns.</param>
-    /// <param name="travel">Camera movement to the right (x) and forward (y) in cells.</param>
-    public void SetView(float aspectRatio, float horizonPosition, float heading, Vector2 travel)
+    public void SetView(float aspectRatio, float horizonPosition)
     {
         _material.SetShaderParameter("aspect_ratio", aspectRatio);
         _material.SetShaderParameter("horizon_position", horizonPosition);
-        _material.SetShaderParameter("heading", heading);
-        _material.SetShaderParameter("travel", travel);
+    }
+
+    /// <summary>Sets the position of the clouds.</summary>
+    public void SetClouds(CloudMotion clouds)
+    {
+        _material.SetShaderParameter("cloud_rotation", clouds.Rotation);
+        _material.SetShaderParameter("cloud_offset", clouds.Offset);
+    }
+
+    /// <summary>
+    /// Creates a texture that repeats without a line. The last row of some cloud images is damaged, so it is replaced
+    /// by the average of its neighbors.
+    /// </summary>
+    private static ImageTexture CreateCloudTexture(byte[] png)
+    {
+        using Image image = new Image();
+        image.LoadPngFromBuffer(png);
+        int lastRow = image.GetHeight() - 1;
+        for (int x = 0; x < image.GetWidth(); x++)
+        {
+            Color average = image.GetPixel(x, lastRow - 1).Lerp(image.GetPixel(x, 0), 0.5f);
+            image.SetPixel(x, lastRow, average);
+        }
+
+        image.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(image);
     }
 }

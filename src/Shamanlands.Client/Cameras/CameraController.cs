@@ -78,9 +78,9 @@ internal sealed class CameraController
     }
 
     /// <summary>
-    /// Gets the total movement since the start to the right (x) and forward (y), relative to the camera, in cells.
+    /// Gets the movement of the last frame to the right (x) and backward (y), relative to the camera, in cells.
     /// </summary>
-    public Vector2 Travel { get; private set; }
+    public Vector2 LastMovement { get; private set; }
 
     /// <summary>Gets the distance from the camera target to the horizon in cells.</summary>
     public float HorizonDistance
@@ -147,7 +147,7 @@ internal sealed class CameraController
         _yaw = -pose.Heading * Mathf.Tau / CameraPose.HeadingUnitsPerTurn;
         _velocity = Vector2.Zero;
         _angularVelocity = 0;
-        Travel = Vector2.Zero;
+        LastMovement = Vector2.Zero;
     }
 
     /// <summary>Handles zooming and mouse rotation.</summary>
@@ -211,7 +211,7 @@ internal sealed class CameraController
             _angularVelocity = rotation * RotationSpeed;
         }
 
-        Travel += new Vector2(_velocity.X, -_velocity.Y) * deltaTime;
+        LastMovement = _velocity * deltaTime;
 
         // The globe view always shows north at the top
         if (IsGlobeSelected)
