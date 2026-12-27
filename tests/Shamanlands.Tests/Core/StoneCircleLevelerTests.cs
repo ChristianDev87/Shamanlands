@@ -11,7 +11,7 @@ public sealed class StoneCircleLevelerTests
     private static readonly Cell Center = new Cell(8, 8);
 
     [Fact]
-    public void Apply_Slope_FlattensCellsOfAllStones()
+    public void Update_Slope_FlattensCellsOfAllStones()
     {
         Heightmap heightmap = Apply(CreateSlope(100), Array.Empty<Building>());
 
@@ -23,7 +23,7 @@ public sealed class StoneCircleLevelerTests
     }
 
     [Fact]
-    public void Apply_SteepSlope_LimitsStepAtTheBorder()
+    public void Update_SteepSlope_LimitsStepAtTheBorder()
     {
         Heightmap heightmap = Apply(CreateSlope(1000), Array.Empty<Building>());
 
@@ -32,7 +32,7 @@ public sealed class StoneCircleLevelerTests
     }
 
     [Fact]
-    public void Apply_BuildingNextToCircle_KeepsItsTerrain()
+    public void Update_BuildingNextToCircle_KeepsItsTerrain()
     {
         Cell cell = Center + new Cell(3, 0);
         BuildingPlacement placement = new BuildingPlacement(0, 0, rotation: 0, new Cell[] { cell });
@@ -43,23 +43,28 @@ public sealed class StoneCircleLevelerTests
         Assert.Equal(1200, heightmap.GetHeight(cell + new Cell(1, 0)));
     }
 
-    [Theory]
-    [InlineData(0, 256)]
-    [InlineData(383, 256)]
-    [InlineData(384, 512)]
-    public void ChooseHeight_FlatTerrain_RoundsToNextStep(int height, int expected)
+    [Fact]
+    public void Update_Terrain_MovesFromInsideToOutside()
     {
-        Grid grid = new Grid(16);
-        int[] heights = new int[grid.CellCount];
-        Array.Fill(heights, height);
+        Heightmap heightmap = CreateSlope(100);
+        StoneCircleLeveler leveler = new StoneCircleLeveler(heightmap, Array.Empty<Building>());
 
-        Assert.Equal(expected, StoneCircleLeveler.ChooseHeight(new Heightmap(grid, heights), Center));
+        leveler.Update(new StoneCircle(tribe: 0, Center, CircleHeight), tick: 18);
+
+        Assert.Equal(CircleHeight, heightmap.GetHeight(Center));
+        Assert.Equal(600, heightmap.GetHeight(Center + new Cell(-2, 0)));
     }
 
     private static Heightmap Apply(Heightmap heightmap, Building[] buildings)
     {
         StoneCircle circle = new StoneCircle(tribe: 0, Center, CircleHeight);
-        return StoneCircleLeveler.Apply(heightmap, new StoneCircle[] { circle }, buildings);
+        StoneCircleLeveler leveler = new StoneCircleLeveler(heightmap, buildings);
+        for (int tick = 1; tick <= StoneCircleLeveler.LastTick; tick++)
+        {
+            leveler.Update(circle, tick);
+        }
+
+        return heightmap;
     }
 
     private static Heightmap CreateSlope(int heightPerCell)

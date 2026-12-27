@@ -29,10 +29,10 @@ public sealed class Person
     public int Id { get; }
 
     /// <summary>Gets the type.</summary>
-    public PersonType Type { get; }
+    public PersonType Type { get; internal set; }
 
     /// <summary>Gets the tribe index or <see cref="NoTribe"/>.</summary>
-    public int Tribe { get; }
+    public int Tribe { get; internal set; }
 
     /// <summary>Gets the X position in <see cref="Heightmap.UnitsPerCell"/>.</summary>
     public int X { get; internal set; }

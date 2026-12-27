@@ -1,14 +1,15 @@
 using Godot;
 using Shamanlands.Assets;
 using Shamanlands.Assets.Cameras;
-using Shamanlands.Assets.Models;
 using Shamanlands.Assets.Sprites;
 using Shamanlands.Assets.Themes;
 using Shamanlands.Client.Assets;
+using Shamanlands.Client.Audio;
 using Shamanlands.Client.Cameras;
 using Shamanlands.Client.Controls;
 using Shamanlands.Client.Rendering;
 using Shamanlands.Client.UserInterface;
+using Shamanlands.Core.Simulation;
 using Shamanlands.Game;
 
 namespace Shamanlands.Client;
@@ -20,12 +21,11 @@ public sealed class GameClient
 
     private readonly Window _window;
     private readonly TerrainMaterials _materials;
-    private readonly TerrainRenderer _terrainRenderer;
-    private readonly ObjectRenderer _objectRenderer;
-    private readonly SpriteRenderer _spriteRenderer;
+    private readonly WorldRenderer _worldRenderer;
     private readonly SkyRenderer _skyRenderer;
     private readonly GlobeRenderer _globeRenderer;
     private readonly CameraController _camera;
+    private readonly SoundPlayer _soundPlayer;
     private readonly GameCursor _cursor = new GameCursor();
     private readonly SelectionController _selectionController;
     private readonly StatusOverlay _statusOverlay;
@@ -35,6 +35,7 @@ public sealed class GameClient
 
     private GameInstallation? _installation;
     private GameSession? _session;
+    private WorldProjection? _projection;
 
     /// <summary>Creates the scene and starts the first level.</summary>
     public GameClient(Window window)
@@ -42,9 +43,8 @@ public sealed class GameClient
         _window = window;
         _window.Msaa3D = Viewport.Msaa.Msaa4X;
         _materials = new TerrainMaterials();
-        _terrainRenderer = new TerrainRenderer(window, _materials);
-        _objectRenderer = new ObjectRenderer(window, _materials);
-        _spriteRenderer = new SpriteRenderer(window, _materials);
+        _worldRenderer = new WorldRenderer(window, _materials);
+        _soundPlayer = new SoundPlayer(window);
         _skyRenderer = new SkyRenderer(window);
         _camera = new CameraController(window);
         _globeRenderer = new GlobeRenderer(window, _materials);
@@ -69,8 +69,8 @@ public sealed class GameClient
         if (_session is not null)
         {
             _session.Update(frameTime);
-            _materials.SetTickTime(_session.TickTime);
-            _spriteRenderer.Update((float)_session.TickProgress);
+            _worldRenderer.Update();
+            PlaySounds(_session);
         }
 
         float deltaTime = (float)frameTime.TotalSeconds;
@@ -123,6 +123,7 @@ public sealed class GameClient
         if (installation is not null)
         {
             LoadCameraPresets(installation);
+            LoadSounds(installation);
         }
 
         StartSelectedLevel();
@@ -137,6 +138,31 @@ public sealed class GameClient
         catch (AssetException exception)
         {
             GD.PushWarning($"Using the default camera. {exception.Message}");
+        }
+    }
+
+    private void LoadSounds(GameInstallation installation)
+    {
+        try
+        {
+            _soundPlayer.Load(installation);
+        }
+        catch (AssetException exception)
+        {
+            GD.PushWarning($"Playing without sounds. {exception.Message}");
+        }
+    }
+
+    private void PlaySounds(GameSession session)
+    {
+        if (_projection is null)
+        {
+            return;
+        }
+
+        foreach (WorldEvent worldEvent in session.Events)
+        {
+            _soundPlayer.Play(worldEvent, _projection);
         }
     }
 
@@ -158,31 +184,26 @@ public sealed class GameClient
     {
         TerrainTheme theme = LoadTheme(level.ThemeIndex);
         _session = new GameSession(level.Map, level.Seed);
-        _materials.SetMap(level.Map);
+        _projection = new WorldProjection(_camera, _session.World.Heightmap);
+        _worldRenderer.SetSession(_session);
         _materials.SetTheme(theme);
         _skyRenderer.SetTextures(theme.Sky);
-        _terrainRenderer.SetMap(level.Map);
-        ShowObjects(level, _session);
-        _selectionController.SetSession(_session, new WorldProjection(_camera, level.Map.Heightmap));
+        ShowObjects(level);
+        _selectionController.SetSession(_session, _projection);
         _camera.SetPose(level.StartCamera, level.Map.Heightmap.Grid.Size);
         _clouds.Reset();
     }
 
-    private void ShowObjects(Level level, GameSession session)
+    private void ShowObjects(Level level)
     {
         if (_installation is null)
         {
-            _objectRenderer.Clear();
-            _spriteRenderer.Clear();
             _cursor.Clear();
             return;
         }
 
-        ModelTexture texture = new ModelTextureLoader(_installation).Load(level.ThemeIndex);
-        ObjectModelLoader modelLoader = new ObjectModelLoader(_installation, level.ModelBankIndex);
-        _objectRenderer.SetObjects(level.Map, modelLoader, texture);
         SpriteLoader spriteLoader = new SpriteLoader(_installation, level.ThemeIndex);
-        _spriteRenderer.SetSession(session, spriteLoader);
+        _worldRenderer.ShowObjects(_installation, level, spriteLoader);
         _cursor.Load(spriteLoader, _window.Size.Y);
     }
 

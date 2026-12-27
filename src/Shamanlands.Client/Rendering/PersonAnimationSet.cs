@@ -14,9 +14,11 @@ internal sealed class PersonAnimationSet
     private const int WildmanScoopingWater = 4;
     private const int FollowerWalking = 5;
     private const int FollowerStanding = 6;
+    private const int FollowerPraying = 8;
     private const int FollowerRefusing = 12;
     private const int PreacherStanding = 21;
     private const int FirstShamanStanding = 53;
+    private const int FirstShamanSummoning = 65;
     private const int FirstShamanWalking = 77;
 
     // People who refuse keep this frame, with both arms up
@@ -37,15 +39,15 @@ internal sealed class PersonAnimationSet
         _atlas = atlas;
     }
 
-    /// <summary>Loads all animations of a person into the atlas.</summary>
-    public void Load(Person person)
+    /// <summary>Loads all animations of a type of person into the atlas.</summary>
+    public void Load(PersonType type, int tribe)
     {
-        int tribe = GetTribeColor(person);
+        tribe = GetTribeColor(tribe);
         foreach (PersonActivity activity in Enum.GetValues<PersonActivity>())
         {
-            if (!_animations.ContainsKey((person.Type, tribe, activity)))
+            if (!_animations.ContainsKey((type, tribe, activity)))
             {
-                _animations.Add((person.Type, tribe, activity), Load(person.Type, tribe, activity));
+                _animations.Add((type, tribe, activity), Load(type, tribe, activity));
             }
         }
     }
@@ -53,12 +55,12 @@ internal sealed class PersonAnimationSet
     /// <summary>Returns the current animation of a person.</summary>
     public PersonAnimation Get(Person person)
     {
-        return _animations[(person.Type, GetTribeColor(person), person.Activity)];
+        return _animations[(person.Type, GetTribeColor(person.Tribe), person.Activity)];
     }
 
-    private static int GetTribeColor(Person person)
+    private static int GetTribeColor(int tribe)
     {
-        return Math.Max(person.Tribe, 0) % TribeColorCount;
+        return Math.Max(tribe, 0) % TribeColorCount;
     }
 
     private PersonAnimation Load(PersonType type, int tribe, PersonActivity activity)
@@ -88,9 +90,9 @@ internal sealed class PersonAnimationSet
             }
         }
 
-        // Firewarriors stand and walk at half speed in the original
+        // Firewarriors stand and walk at half speed in the original, everybody prays at half speed
         int ticksPerFrame = 1;
-        if (type == PersonType.Firewarrior)
+        if (type == PersonType.Firewarrior || activity == PersonActivity.Praying)
         {
             ticksPerFrame = 2;
         }
@@ -108,10 +110,14 @@ internal sealed class PersonAnimationSet
         bool isWalking = activity == PersonActivity.Walking;
         switch (type)
         {
+            case PersonType.Shaman when activity == PersonActivity.Summoning:
+                return FirstShamanSummoning + tribe;
             case PersonType.Shaman when isWalking:
                 return FirstShamanWalking + tribe;
             case PersonType.Shaman:
                 return FirstShamanStanding + tribe;
+            case not PersonType.Shaman when activity == PersonActivity.Praying:
+                return FollowerPraying;
             case not PersonType.Shaman when activity == PersonActivity.Refusing:
                 return FollowerRefusing;
             case PersonType.Preacher when !isWalking:

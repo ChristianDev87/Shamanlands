@@ -135,7 +135,7 @@ internal sealed class SelectionController
         Vector2? end = _projection.FindGround(_mousePosition);
         if (end is not null)
         {
-            int mapSize = _session.World.Map.Heightmap.Grid.Size;
+            int mapSize = _session.World.Heightmap.Grid.Size;
             _area = new GroundArea(_dragStartOnGround.Value, end.Value, _camera.RightDirection, mapSize);
             _areaRenderer.Show(_area);
         }
@@ -269,6 +269,6 @@ internal sealed class SelectionController
         }
 
         Cell cell = new Cell((int)position.Value.X, (int)position.Value.Y);
-        return _session.World.Map.Heightmap.IsLand(cell);
+        return _session.World.Heightmap.IsLand(cell);
     }
 }

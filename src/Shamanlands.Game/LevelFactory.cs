@@ -109,33 +109,49 @@ public static class LevelFactory
         }
 
         return new GameMap(
-            StoneCircleLeveler.Apply(heightmap, stoneCircles, buildings),
+            heightmap,
             startPositions,
             new MapObjects(people, buildings, stoneCircles, trees, plants));
     }
 
+    /// <summary>
+    /// Adds a shaman with a stone circle at each start position. As in the original campaign, the wildmen around her
+    /// become her first followers.
+    /// </summary>
     private static GameMap AddShamans(GameMap map)
     {
         List<PersonPlacement> people = new List<PersonPlacement>();
         List<StoneCircle> stoneCircles = new List<StoneCircle>();
         foreach (StartPosition start in map.StartPositions)
         {
-            int height = StoneCircleLeveler.ChooseHeight(map.Heightmap, start.Cell);
+            int height = StoneCircleHeights.ChooseHeight(map.Heightmap, start.Cell);
             stoneCircles.Add(new StoneCircle(start.Tribe, start.Cell, height));
-            people.Add(new PersonPlacement(
-                PersonType.Shaman,
-                start.Tribe,
-                start.Cell.X * Heightmap.UnitsPerCell + Heightmap.UnitsPerCell / 2,
-                start.Cell.Y * Heightmap.UnitsPerCell + Heightmap.UnitsPerCell / 2,
-                directionX: 0,
-                directionY: 1));
+            people.Add(CreatePerson(PersonType.Shaman, start.Tribe, start.Cell));
+            foreach (Cell offset in StoneCircle.WorshipperOffsets)
+            {
+                if (map.Heightmap.IsWalkable(start.Cell + offset))
+                {
+                    people.Add(CreatePerson(PersonType.Wildman, Person.NoTribe, start.Cell + offset));
+                }
+            }
         }
 
         MapObjects objects = map.Objects;
         return new GameMap(
-            StoneCircleLeveler.Apply(map.Heightmap, stoneCircles, objects.Buildings),
+            map.Heightmap,
             map.StartPositions,
             new MapObjects(people, objects.Buildings, stoneCircles, objects.Trees, objects.Plants));
+    }
+
+    private static PersonPlacement CreatePerson(PersonType type, int tribe, Cell cell)
+    {
+        return new PersonPlacement(
+            type,
+            tribe,
+            cell.X * Heightmap.UnitsPerCell + Heightmap.UnitsPerCell / 2,
+            cell.Y * Heightmap.UnitsPerCell + Heightmap.UnitsPerCell / 2,
+            directionX: 0,
+            directionY: 1);
     }
 
     /// <summary>

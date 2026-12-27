@@ -4,9 +4,12 @@ using Shamanlands.Assets.Levels;
 using Shamanlands.Core.Buildings;
 using Shamanlands.Core.Common;
 using Shamanlands.Core.MapGeneration;
+using Shamanlands.Core.People;
 using Shamanlands.Core.Scenery;
+using Shamanlands.Core.Simulation;
 using Shamanlands.Core.Terrain;
 using Shamanlands.Game;
+using Shamanlands.Tests.Core;
 
 namespace Shamanlands.Tests.Game;
 
@@ -127,7 +130,7 @@ public sealed class LevelFactoryTests
             foreach (StoneCircle circle in map.Objects.StoneCircles)
             {
                 circleCount++;
-                Assert.Equal(circle.Height, map.Heightmap.GetHeight(circle.Center));
+                Assert.True(circle.Height > 0);
             }
         }
 
@@ -138,15 +141,18 @@ public sealed class LevelFactoryTests
     }
 
     [Fact]
-    public void Generate_RandomMap_AddsShamanAndStoneCircleForEachTribe()
+    public void Generate_RandomMap_AddsShamanWithWildmenAndStoneCircleForEachTribe()
     {
         Level level = LevelFactory.Generate(new MapGeneratorSettings(size: 128, tribeCount: 3, seed: 5, MapType.Hills));
 
-        Assert.Equal(3, level.Map.Objects.People.Count);
+        Assert.Equal(3, level.Map.Objects.People.Count(person => person.Type == PersonType.Shaman));
+        Assert.Equal(24, level.Map.Objects.People.Count(person => person.Type == PersonType.Wildman));
         Assert.Equal(3, level.Map.Objects.StoneCircles.Count);
-        foreach (StoneCircle circle in level.Map.Objects.StoneCircles)
-        {
-            Assert.Equal(0, level.Map.Heightmap.GetHeightRange(circle.Center));
-        }
+
+        World world = new World(level.Map, level.Seed);
+        TestWorlds.Run(world, 60);
+
+        Assert.DoesNotContain(world.People, person => person.Type == PersonType.Wildman);
+        Assert.All(world.People, person => Assert.InRange(person.Tribe, 0, 2));
     }
 }

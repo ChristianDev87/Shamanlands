@@ -47,6 +47,38 @@ internal static class TestWorlds
         return new World(new GameMap(heightmap, Array.Empty<StartPosition>(), objects), seed: 1);
     }
 
+    /// <summary>Creates a flat world in which a shaman lets her stone circle rise.</summary>
+    public static World CreateWithStoneCircle(params PersonPlacement[] people)
+    {
+        Cell center = new Cell(16, 16);
+        List<PersonPlacement> everyone = new List<PersonPlacement> { CreatePerson(PersonType.Shaman, center.X, center.Y) };
+        everyone.AddRange(people);
+        MapObjects objects = new MapObjects(
+            everyone,
+            Array.Empty<Building>(),
+            new StoneCircle[] { new StoneCircle(tribe: 0, center, height: 2 * FlatHeight) },
+            Array.Empty<Tree>(),
+            Array.Empty<Plant>());
+        Heightmap heightmap = new Heightmap(new Grid(Size), CreateFlatHeights());
+        return new World(new GameMap(heightmap, Array.Empty<StartPosition>(), objects), seed: 1);
+    }
+
+    /// <summary>Creates a wildman in the center of a cell.</summary>
+    public static PersonPlacement CreateWildman(int column, int row)
+    {
+        return new PersonPlacement(
+            PersonType.Wildman, Person.NoTribe, GetCenter(column), GetCenter(row), directionX: 0, directionY: 1);
+    }
+
+    /// <summary>Runs a number of ticks.</summary>
+    public static void Run(World world, int tickCount)
+    {
+        for (int i = 0; i < tickCount; i++)
+        {
+            world.Tick();
+        }
+    }
+
     /// <summary>Creates a flat world with a single person.</summary>
     public static World CreateFlat(PersonType type, params Building[] buildings)
     {

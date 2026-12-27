@@ -22,12 +22,6 @@ internal static class WrappedInstances
         }
     }
 
-    /// <summary>Adds the instances of a mesh that is used at many places to a node.</summary>
-    public static void Add(Node3D parent, Mesh mesh, IReadOnlyList<Transform3D> transforms, int mapSize)
-    {
-        Add(parent, CreateMultiMesh(mesh, transforms, customData: null), mapSize);
-    }
-
     /// <summary>Adds the instances of a mesh with additional shader data for each instance to a node.</summary>
     public static void Add(
         Node3D parent, Mesh mesh, IReadOnlyList<Transform3D> transforms, IReadOnlyList<Color> customData, int mapSize)
@@ -49,7 +43,8 @@ internal static class WrappedInstances
         }
     }
 
-    private static MultiMesh CreateMultiMesh(
+    /// <summary>Creates a mesh with instances. The shader data is optional.</summary>
+    public static MultiMesh CreateMultiMesh(
         Mesh mesh, IReadOnlyList<Transform3D> transforms, IReadOnlyList<Color>? customData)
     {
         // The formats can only be changed while there are no instances

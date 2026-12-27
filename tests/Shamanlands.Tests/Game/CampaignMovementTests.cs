@@ -4,11 +4,13 @@ using Shamanlands.Core.People;
 using Shamanlands.Core.Simulation;
 using Shamanlands.Core.Terrain;
 using Shamanlands.Game;
+using Shamanlands.Tests.Core;
 
 namespace Shamanlands.Tests.Game;
 
 public sealed class CampaignMovementTests
 {
+    private const int SummoningTicks = 53;
     private const int AttemptsPerLevel = 500;
     private const int MaxDistance = 20 * Heightmap.UnitsPerCell;
     private const int GroupAttemptsPerLevel = 5;
@@ -35,6 +37,7 @@ public sealed class CampaignMovementTests
 
         Level level = LevelFactory.LoadCampaignLevel(installation, number);
         World world = new World(level.Map, level.Seed);
+        TestWorlds.Run(world, SummoningTicks);
         DeterministicRandom random = new DeterministicRandom(level.Seed);
         Dictionary<Person, (int X, int Y)> walkers = new Dictionary<Person, (int X, int Y)>();
         for (int i = 0; i < AttemptsPerLevel; i++)
@@ -72,6 +75,7 @@ public sealed class CampaignMovementTests
 
         Level level = LevelFactory.LoadCampaignLevel(installation, number);
         World world = new World(level.Map, level.Seed);
+        TestWorlds.Run(world, SummoningTicks);
         DeterministicRandom random = new DeterministicRandom(level.Seed);
         List<Person> group = world.People.Where(person => person.Tribe == GameSession.PlayerTribe).ToList();
         int[] ids = group.Select(person => person.Id).ToArray();

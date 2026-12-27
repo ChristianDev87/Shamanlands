@@ -20,4 +20,10 @@ public enum PersonActivity
 
     /// <summary>Raises both arms because the destination cannot be reached.</summary>
     Refusing,
+
+    /// <summary>Kneels and prays until the next command.</summary>
+    Praying,
+
+    /// <summary>Dances to let a stone circle rise. The shaman does not obey commands in the meantime.</summary>
+    Summoning,
 }

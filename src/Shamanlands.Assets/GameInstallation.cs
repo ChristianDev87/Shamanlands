@@ -38,6 +38,20 @@ public sealed class GameInstallation
         }
     }
 
+    /// <summary>Opens a large file for reading. The name is relative to the installation directory.</summary>
+    /// <exception cref="AssetException">The file cannot be opened.</exception>
+    public Stream OpenFile(string name)
+    {
+        try
+        {
+            return File.OpenRead(GetPath(name));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new AssetException(name, "The file cannot be opened.", exception);
+        }
+    }
+
     /// <summary>Returns the path of a file, regardless of upper and lower case.</summary>
     private string GetPath(string name)
     {

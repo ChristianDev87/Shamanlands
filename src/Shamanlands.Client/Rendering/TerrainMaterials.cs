@@ -1,8 +1,6 @@
 using Godot;
 using Shamanlands.Assets.Models;
 using Shamanlands.Assets.Themes;
-using Shamanlands.Core.MapGeneration;
-using Shamanlands.Core.Terrain;
 
 namespace Shamanlands.Client.Rendering;
 
@@ -36,37 +34,14 @@ internal sealed class TerrainMaterials
         return material;
     }
 
-    /// <summary>Uploads the terrain data of a map.</summary>
-    public void SetMap(GameMap map)
+    /// <summary>Uses the terrain data of a map.</summary>
+    public void SetMap(TerrainTextures textures, int mapSize)
     {
         _objectMaterials.Clear();
-
-        Heightmap heightmap = map.Heightmap;
-        int size = heightmap.Grid.Size;
-        TerrainShading shading = new TerrainShading(heightmap, map.Objects);
-        float[] heights = new float[heightmap.Grid.CellCount];
-        byte[] landCells = new byte[heights.Length];
-        byte[] shadingMap = new byte[heights.Length * 2];
-        for (int i = 0; i < heights.Length; i++)
-        {
-            Cell corner = new Cell(i % size, i / size);
-            int height = heightmap.GetHeight(corner);
-            heights[i] = (float)Math.Max(height, 0) / Heightmap.UnitsPerCell;
-            if (HasLand(heightmap, corner))
-            {
-                landCells[i] = byte.MaxValue;
-            }
-
-            shadingMap[i * 2] = (byte)shading.GetShade(corner);
-            shadingMap[i * 2 + 1] = (byte)shading.GetSlope(corner);
-        }
-
-        byte[] heightPixels = new byte[heights.Length * sizeof(float)];
-        Buffer.BlockCopy(heights, 0, heightPixels, 0, heightPixels.Length);
-        SetSurfaceParameter("map_size", (float)size);
-        SetSurfaceParameter("height_map", TextureFactory.Create(heightPixels, size, size, Image.Format.Rf));
-        SetSurfaceParameter("land_cells", TextureFactory.Create(landCells, size, size, Image.Format.R8));
-        SetSurfaceParameter("shading_map", TextureFactory.Create(shadingMap, size, size, Image.Format.Rg8));
+        SetSurfaceParameter("map_size", (float)mapSize);
+        SetSurfaceParameter("height_map", textures.HeightMap);
+        SetSurfaceParameter("land_cells", textures.LandCells);
+        SetSurfaceParameter("shading_map", textures.ShadingMap);
     }
 
     /// <summary>Uploads the color tables and textures of a theme.</summary>
@@ -106,15 +81,6 @@ internal sealed class TerrainMaterials
             material.SetShaderParameter("curvature", curvature);
             material.SetShaderParameter("horizon_distance", horizonDistance);
         }
-    }
-
-    /// <summary>Returns whether at least one corner of the cell is above the sea.</summary>
-    private static bool HasLand(Heightmap heightmap, Cell cell)
-    {
-        return heightmap.GetHeight(cell) > 0
-            || heightmap.GetHeight(cell + new Cell(1, 0)) > 0
-            || heightmap.GetHeight(cell + new Cell(0, 1)) > 0
-            || heightmap.GetHeight(cell + new Cell(1, 1)) > 0;
     }
 
     private static ShaderMaterial CreateMaterial(string shaderName)
