@@ -13,13 +13,26 @@ public sealed class PersonFactoryTests
     [Fact]
     public void Create_Warrior_ConvertsPosition()
     {
-        Person person = _factory.Create(new PersonSpawn(model: 3, tribe: 1, x: 768, y: 256));
+        PersonPlacement person = _factory.Create(new PersonSpawn(model: 3, tribe: 1, x: 768, y: 256));
 
         Assert.Equal(PersonType.Warrior, person.Type);
         Assert.Equal(1, person.Tribe);
         Assert.Equal(1536, person.X);
         Assert.Equal(512, person.Y);
-        Assert.InRange(person.Heading, 0, Person.HeadingUnitsPerTurn - 1);
+    }
+
+    [Fact]
+    public void Create_ManyPeople_UsesAllEightDirections()
+    {
+        HashSet<(int X, int Y)> directions = new HashSet<(int X, int Y)>();
+        for (int i = 0; i < 200; i++)
+        {
+            PersonPlacement person = _factory.Create(new PersonSpawn(model: 2, tribe: 0, x: 0, y: 0));
+            directions.Add((person.DirectionX, person.DirectionY));
+        }
+
+        Assert.Equal(8, directions.Count);
+        Assert.DoesNotContain((0, 0), directions);
     }
 
     [Fact]

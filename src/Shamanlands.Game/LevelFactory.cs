@@ -69,7 +69,7 @@ public static class LevelFactory
 
         List<StartPosition> startPositions = new List<StartPosition>();
         List<StoneCircle> stoneCircles = new List<StoneCircle>();
-        List<Person> people = new List<Person>();
+        List<PersonPlacement> people = new List<PersonPlacement>();
         foreach (PersonSpawn spawn in levelMap.People)
         {
             people.Add(personFactory.Create(spawn));
@@ -116,18 +116,19 @@ public static class LevelFactory
 
     private static GameMap AddShamans(GameMap map)
     {
-        List<Person> people = new List<Person>();
+        List<PersonPlacement> people = new List<PersonPlacement>();
         List<StoneCircle> stoneCircles = new List<StoneCircle>();
         foreach (StartPosition start in map.StartPositions)
         {
             int height = StoneCircleLeveler.ChooseHeight(map.Heightmap, start.Cell);
             stoneCircles.Add(new StoneCircle(start.Tribe, start.Cell, height));
-            people.Add(new Person(
+            people.Add(new PersonPlacement(
                 PersonType.Shaman,
                 start.Tribe,
                 start.Cell.X * Heightmap.UnitsPerCell + Heightmap.UnitsPerCell / 2,
                 start.Cell.Y * Heightmap.UnitsPerCell + Heightmap.UnitsPerCell / 2,
-                heading: Person.HeadingUnitsPerTurn / 2));
+                directionX: 0,
+                directionY: 1));
         }
 
         MapObjects objects = map.Objects;

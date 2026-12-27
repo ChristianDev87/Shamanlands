@@ -35,6 +35,20 @@ internal static class WrappedInstances
         Add(parent, CreateMultiMesh(mesh, transforms, customData), mapSize);
     }
 
+    /// <summary>Adds a mesh with instances that are managed by the caller to a node.</summary>
+    public static void Add(Node3D parent, MultiMesh multiMesh, int mapSize)
+    {
+        foreach (Vector3 offset in GetOffsets(mapSize))
+        {
+            parent.AddChild(new MultiMeshInstance3D
+            {
+                Multimesh = multiMesh,
+                Position = offset,
+                ExtraCullMargin = CurvatureCullMargin,
+            });
+        }
+    }
+
     private static MultiMesh CreateMultiMesh(
         Mesh mesh, IReadOnlyList<Transform3D> transforms, IReadOnlyList<Color>? customData)
     {
@@ -56,19 +70,6 @@ internal static class WrappedInstances
         }
 
         return multiMesh;
-    }
-
-    private static void Add(Node3D parent, MultiMesh multiMesh, int mapSize)
-    {
-        foreach (Vector3 offset in GetOffsets(mapSize))
-        {
-            parent.AddChild(new MultiMeshInstance3D
-            {
-                Multimesh = multiMesh,
-                Position = offset,
-                ExtraCullMargin = CurvatureCullMargin,
-            });
-        }
     }
 
     private static List<Vector3> GetOffsets(int mapSize)

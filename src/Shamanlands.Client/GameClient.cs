@@ -8,6 +8,7 @@ using Shamanlands.Client.Assets;
 using Shamanlands.Client.Cameras;
 using Shamanlands.Client.Rendering;
 using Shamanlands.Client.UserInterface;
+using Shamanlands.Core.Simulation;
 using Shamanlands.Game;
 
 namespace Shamanlands.Client;
@@ -66,6 +67,7 @@ public sealed class GameClient
         {
             _session.Update(frameTime);
             _materials.SetTickTime(_session.TickTime);
+            _spriteRenderer.Update((float)_session.TickProgress);
         }
 
         float deltaTime = (float)frameTime.TotalSeconds;
@@ -153,12 +155,12 @@ public sealed class GameClient
         _materials.SetTheme(theme);
         _skyRenderer.SetTextures(theme.Sky);
         _terrainRenderer.SetMap(level.Map);
-        ShowObjects(level);
+        ShowObjects(level, _session.World);
         _camera.SetPose(level.StartCamera, level.Map.Heightmap.Grid.Size);
         _clouds.Reset();
     }
 
-    private void ShowObjects(Level level)
+    private void ShowObjects(Level level, World world)
     {
         if (_installation is null)
         {
@@ -170,7 +172,7 @@ public sealed class GameClient
         ModelTexture texture = new ModelTextureLoader(_installation).Load(level.ThemeIndex);
         ObjectModelLoader modelLoader = new ObjectModelLoader(_installation, level.ModelBankIndex);
         _objectRenderer.SetObjects(level.Map, modelLoader, texture);
-        _spriteRenderer.SetObjects(level.Map, new SpriteLoader(_installation, level.ThemeIndex));
+        _spriteRenderer.SetWorld(world, new SpriteLoader(_installation, level.ThemeIndex));
     }
 
     private TerrainTheme LoadTheme(int index)

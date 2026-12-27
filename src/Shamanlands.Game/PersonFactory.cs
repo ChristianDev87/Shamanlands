@@ -11,11 +11,12 @@ public sealed class PersonFactory
 {
     private const int PositionScale = Heightmap.UnitsPerCell / LevelMap.PositionUnitsPerCell;
     private const int TribeCount = 4;
+    private const int DirectionCount = 8;
 
     private readonly DeterministicRandom _random;
 
     /// <summary>Initializes the factory.</summary>
-    /// <param name="random">Selects the heading, which is not part of the level files.</param>
+    /// <param name="random">Selects the viewing direction, which is not part of the level files.</param>
     public PersonFactory(DeterministicRandom random)
     {
         _random = random;
@@ -23,7 +24,7 @@ public sealed class PersonFactory
 
     /// <summary>Creates a person.</summary>
     /// <exception cref="AssetException">The person type is unknown.</exception>
-    public Person Create(PersonSpawn spawn)
+    public PersonPlacement Create(PersonSpawn spawn)
     {
         int tribe = spawn.Tribe;
         if (tribe >= TribeCount)
@@ -31,9 +32,20 @@ public sealed class PersonFactory
             tribe = Person.NoTribe;
         }
 
-        int heading = _random.Next(Person.HeadingUnitsPerTurn);
-        return new Person(
-            GetPersonType(spawn.Model), tribe, spawn.X * PositionScale, spawn.Y * PositionScale, heading);
+        // Any of the nine cells around the person except its own
+        int direction = _random.Next(DirectionCount);
+        if (direction >= DirectionCount / 2)
+        {
+            direction++;
+        }
+
+        return new PersonPlacement(
+            GetPersonType(spawn.Model),
+            tribe,
+            spawn.X * PositionScale,
+            spawn.Y * PositionScale,
+            directionX: direction % 3 - 1,
+            directionY: direction / 3 - 1);
     }
 
     // The numbers are the M_PERSON constants of the original

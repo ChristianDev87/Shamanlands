@@ -6,19 +6,25 @@ namespace Shamanlands.Client.Rendering;
 /// <summary>Loads the animations of the people on a map into a sprite atlas.</summary>
 internal sealed class PersonAnimationSet
 {
-    // Animations of standing people, read from the running original
-    private const int StandingWildman = 1;
-    private const int StandingFollower = 6;
-    private const int StandingPreacher = 21;
-    private const int FirstStandingShaman = 53;
+    // Animations, read from the running original
+    private const int WildmanWalking = 0;
+    private const int WildmanStanding = 1;
+    private const int WildmanEating = 2;
+    private const int WildmanDrinking = 3;
+    private const int WildmanScoopingWater = 4;
+    private const int FollowerWalking = 5;
+    private const int FollowerStanding = 6;
+    private const int PreacherStanding = 21;
+    private const int FirstShamanStanding = 53;
+    private const int FirstShamanWalking = 77;
 
     // The original only has the colors of four tribes
     private const int TribeColorCount = 4;
 
     private readonly SpriteLoader _loader;
     private readonly SpriteAtlasBuilder _atlas;
-    private readonly Dictionary<(PersonType Type, int Tribe), PersonAnimation> _animations =
-        new Dictionary<(PersonType Type, int Tribe), PersonAnimation>();
+    private readonly Dictionary<(PersonType Type, int Tribe, PersonActivity Activity), PersonAnimation> _animations =
+        new Dictionary<(PersonType Type, int Tribe, PersonActivity Activity), PersonAnimation>();
 
     /// <summary>Initializes an empty set.</summary>
     public PersonAnimationSet(SpriteLoader loader, SpriteAtlasBuilder atlas)
@@ -27,22 +33,33 @@ internal sealed class PersonAnimationSet
         _atlas = atlas;
     }
 
-    /// <summary>Returns the animation of a standing person and loads it if necessary.</summary>
-    public PersonAnimation GetStanding(Person person)
+    /// <summary>Loads all animations of a person into the atlas.</summary>
+    public void Load(Person person)
     {
-        int tribe = Math.Max(person.Tribe, 0) % TribeColorCount;
-        if (!_animations.TryGetValue((person.Type, tribe), out PersonAnimation? animation))
+        int tribe = GetTribeColor(person);
+        foreach (PersonActivity activity in Enum.GetValues<PersonActivity>())
         {
-            animation = Load(person.Type, tribe);
-            _animations.Add((person.Type, tribe), animation);
+            if (!_animations.ContainsKey((person.Type, tribe, activity)))
+            {
+                _animations.Add((person.Type, tribe, activity), Load(person.Type, tribe, activity));
+            }
         }
-
-        return animation;
     }
 
-    private PersonAnimation Load(PersonType type, int tribe)
+    /// <summary>Returns the current animation of a person.</summary>
+    public PersonAnimation Get(Person person)
     {
-        int index = GetStandingIndex(type, tribe);
+        return _animations[(person.Type, GetTribeColor(person), person.Activity)];
+    }
+
+    private static int GetTribeColor(Person person)
+    {
+        return Math.Max(person.Tribe, 0) % TribeColorCount;
+    }
+
+    private PersonAnimation Load(PersonType type, int tribe, PersonActivity activity)
+    {
+        int index = GetAnimationIndex(type, tribe, activity);
         PersonEquipment equipment = GetEquipment(type);
         int frameCount = _loader.LoadAnimation(index, direction: 0, equipment, tribe).Count;
         int firstCell = -1;
@@ -60,7 +77,7 @@ internal sealed class PersonAnimationSet
             }
         }
 
-        // Firewarriors stand at half speed in the original
+        // Firewarriors stand and walk at half speed in the original
         int ticksPerFrame = 1;
         if (type == PersonType.Firewarrior)
         {
@@ -70,18 +87,46 @@ internal sealed class PersonAnimationSet
         return new PersonAnimation(firstCell, frameCount, ticksPerFrame);
     }
 
-    private static int GetStandingIndex(PersonType type, int tribe)
+    private static int GetAnimationIndex(PersonType type, int tribe, PersonActivity activity)
     {
+        if (type == PersonType.Wildman)
+        {
+            return GetWildmanAnimationIndex(activity);
+        }
+
+        bool isWalking = activity == PersonActivity.Walking;
         switch (type)
         {
-            case PersonType.Wildman:
-                return StandingWildman;
-            case PersonType.Preacher:
-                return StandingPreacher;
+            case PersonType.Shaman when isWalking:
+                return FirstShamanWalking + tribe;
             case PersonType.Shaman:
-                return FirstStandingShaman + tribe;
+                return FirstShamanStanding + tribe;
+            case PersonType.Preacher when !isWalking:
+                return PreacherStanding;
             default:
-                return StandingFollower;
+                if (isWalking)
+                {
+                    return FollowerWalking;
+                }
+
+                return FollowerStanding;
+        }
+    }
+
+    private static int GetWildmanAnimationIndex(PersonActivity activity)
+    {
+        switch (activity)
+        {
+            case PersonActivity.Walking:
+                return WildmanWalking;
+            case PersonActivity.Eating:
+                return WildmanEating;
+            case PersonActivity.ScoopingWater:
+                return WildmanScoopingWater;
+            case PersonActivity.Drinking:
+                return WildmanDrinking;
+            default:
+                return WildmanStanding;
         }
     }
 
