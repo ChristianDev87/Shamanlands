@@ -60,7 +60,7 @@ public sealed class TerrainShadingTests
 
     private static MapObjects CreateObjects(Building[] buildings, StoneCircle[] circles, Tree[] trees)
     {
-        return new MapObjects(Array.Empty<Person>(), buildings, circles, trees, Array.Empty<Plant>());
+        return new MapObjects(Array.Empty<PersonPlacement>(), buildings, circles, trees, Array.Empty<Plant>());
     }
 
     private static Heightmap CreateFlat()

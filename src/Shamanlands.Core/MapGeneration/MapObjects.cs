@@ -9,7 +9,7 @@ public sealed class MapObjects
 {
     /// <summary>A map without objects.</summary>
     public static readonly MapObjects Empty = new MapObjects(
-        Array.Empty<Person>(),
+        Array.Empty<PersonPlacement>(),
         Array.Empty<Building>(),
         Array.Empty<StoneCircle>(),
         Array.Empty<Tree>(),
@@ -17,7 +17,7 @@ public sealed class MapObjects
 
     /// <summary>Initializes the objects.</summary>
     public MapObjects(
-        IReadOnlyList<Person> people,
+        IReadOnlyList<PersonPlacement> people,
         IReadOnlyList<Building> buildings,
         IReadOnlyList<StoneCircle> stoneCircles,
         IReadOnlyList<Tree> trees,
@@ -31,7 +31,7 @@ public sealed class MapObjects
     }
 
     /// <summary>Gets the people.</summary>
-    public IReadOnlyList<Person> People { get; }
+    public IReadOnlyList<PersonPlacement> People { get; }
 
     /// <summary>Gets the buildings.</summary>
     public IReadOnlyList<Building> Buildings { get; }

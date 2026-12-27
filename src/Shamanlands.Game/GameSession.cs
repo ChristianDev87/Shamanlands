@@ -26,6 +26,15 @@ public sealed class GameSession
         }
     }
 
+    /// <summary>Gets the progress from the last tick to the next one, from 0 to 1.</summary>
+    public double TickProgress
+    {
+        get
+        {
+            return _timestep.Alpha;
+        }
+    }
+
     /// <summary>Advances the simulation by the time of a frame.</summary>
     public void Update(TimeSpan frameTime)
     {
