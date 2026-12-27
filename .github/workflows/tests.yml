@@ -3,7 +3,9 @@
 name: Tests
 
 on:
+  # Other branches are checked by their pull request
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
