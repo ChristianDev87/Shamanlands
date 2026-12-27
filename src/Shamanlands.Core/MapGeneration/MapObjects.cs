@@ -1,4 +1,5 @@
 using Shamanlands.Core.Buildings;
+using Shamanlands.Core.People;
 using Shamanlands.Core.Scenery;
 
 namespace Shamanlands.Core.MapGeneration;
@@ -8,16 +9,29 @@ public sealed class MapObjects
 {
     /// <summary>A map without objects.</summary>
     public static readonly MapObjects Empty = new MapObjects(
-        Array.Empty<Building>(), Array.Empty<Tree>(), Array.Empty<StoneCircle>());
+        Array.Empty<Person>(),
+        Array.Empty<Building>(),
+        Array.Empty<StoneCircle>(),
+        Array.Empty<Tree>(),
+        Array.Empty<Plant>());
 
     /// <summary>Initializes the objects.</summary>
     public MapObjects(
-        IReadOnlyList<Building> buildings, IReadOnlyList<Tree> trees, IReadOnlyList<StoneCircle> stoneCircles)
+        IReadOnlyList<Person> people,
+        IReadOnlyList<Building> buildings,
+        IReadOnlyList<StoneCircle> stoneCircles,
+        IReadOnlyList<Tree> trees,
+        IReadOnlyList<Plant> plants)
     {
+        People = people;
         Buildings = buildings;
         Trees = trees;
         StoneCircles = stoneCircles;
+        Plants = plants;
     }
+
+    /// <summary>Gets the people.</summary>
+    public IReadOnlyList<Person> People { get; }
 
     /// <summary>Gets the buildings.</summary>
     public IReadOnlyList<Building> Buildings { get; }
@@ -27,4 +41,7 @@ public sealed class MapObjects
 
     /// <summary>Gets the stone circles.</summary>
     public IReadOnlyList<StoneCircle> StoneCircles { get; }
+
+    /// <summary>Gets the small plants.</summary>
+    public IReadOnlyList<Plant> Plants { get; }
 }

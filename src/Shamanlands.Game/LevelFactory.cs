@@ -5,6 +5,7 @@ using Shamanlands.Assets.Themes;
 using Shamanlands.Core.Buildings;
 using Shamanlands.Core.Common;
 using Shamanlands.Core.MapGeneration;
+using Shamanlands.Core.People;
 using Shamanlands.Core.Scenery;
 using Shamanlands.Core.Terrain;
 
@@ -23,6 +24,7 @@ public static class LevelFactory
     private const ulong ThemeStep = 7;
 
     private const int PlayerTribe = 0;
+    private const int FirstPlantModel = 7;
     private const int DefaultModelBankIndex = 0;
 
     private const int HeightScale = Heightmap.UnitsPerCell / LevelMap.HeightUnitsPerCell;
@@ -39,7 +41,8 @@ public static class LevelFactory
         IReadOnlyList<BuildingShape> shapes = BuildingShapeParser.Parse(installation.ReadFile("objects/SHAPES.DAT"));
         ulong seed = (ulong)number;
         BuildingFactory buildingFactory = new BuildingFactory(shapes, new DeterministicRandom(seed));
-        GameMap map = ConvertMap(levelMap, buildingFactory, number);
+        PersonFactory personFactory = new PersonFactory(new DeterministicRandom(seed));
+        GameMap map = ConvertMap(levelMap, buildingFactory, personFactory, number);
         CameraPose camera = CreateCamera(header, map);
         return new Level(map, camera, header.ThemeIndex, header.ModelBankIndex, seed);
     }
@@ -47,13 +50,14 @@ public static class LevelFactory
     /// <summary>Generates a random level.</summary>
     public static Level Generate(MapGeneratorSettings settings)
     {
-        GameMap map = AddStoneCircles(MapGenerator.Generate(settings));
+        GameMap map = AddShamans(MapGenerator.Generate(settings));
         int themeIndex = (int)(settings.Seed * ThemeStep % TerrainTheme.Count);
         return new Level(map, CreateDefaultCamera(map), themeIndex, DefaultModelBankIndex, settings.Seed);
     }
 
     /// <summary>Converts the map of an original level.</summary>
-    public static GameMap ConvertMap(LevelMap levelMap, BuildingFactory buildingFactory, int levelNumber)
+    public static GameMap ConvertMap(
+        LevelMap levelMap, BuildingFactory buildingFactory, PersonFactory personFactory, int levelNumber)
     {
         int[] heights = new int[levelMap.Heights.Count];
         for (int i = 0; i < heights.Length; i++)
@@ -65,16 +69,23 @@ public static class LevelFactory
 
         List<StartPosition> startPositions = new List<StartPosition>();
         List<StoneCircle> stoneCircles = new List<StoneCircle>();
-        foreach (ShamanSpawn shaman in levelMap.Shamans)
+        List<Person> people = new List<Person>();
+        foreach (PersonSpawn spawn in levelMap.People)
         {
-            int x = shaman.X / LevelMap.PositionUnitsPerCell;
-            int y = shaman.Y / LevelMap.PositionUnitsPerCell;
+            people.Add(personFactory.Create(spawn));
+            if (spawn.Model != PersonSpawn.ShamanModel)
+            {
+                continue;
+            }
+
+            int x = spawn.X / LevelMap.PositionUnitsPerCell;
+            int y = spawn.Y / LevelMap.PositionUnitsPerCell;
             Cell cell = new Cell(x, y);
-            startPositions.Add(new StartPosition(shaman.Tribe, cell));
-            int circleHeight = StoneCircleHeights.GetHeight(levelNumber, shaman.Tribe) * HeightScale;
+            startPositions.Add(new StartPosition(spawn.Tribe, cell));
+            int circleHeight = StoneCircleHeights.GetHeight(levelNumber, spawn.Tribe) * HeightScale;
             if (circleHeight > 0)
             {
-                stoneCircles.Add(new StoneCircle(shaman.Tribe, cell, circleHeight));
+                stoneCircles.Add(new StoneCircle(spawn.Tribe, cell, circleHeight));
             }
         }
 
@@ -91,26 +102,39 @@ public static class LevelFactory
             trees.Add(new Tree(spawn.Model - 1, new Cell(spawn.Column, spawn.Row), (4 - spawn.Rotation) % 4));
         }
 
+        List<Plant> plants = new List<Plant>();
+        foreach (PlantSpawn spawn in levelMap.Plants)
+        {
+            plants.Add(new Plant(spawn.Model - FirstPlantModel, new Cell(spawn.Column, spawn.Row)));
+        }
+
         return new GameMap(
             StoneCircleLeveler.Apply(heightmap, stoneCircles, buildings),
             startPositions,
-            new MapObjects(buildings, trees, stoneCircles));
+            new MapObjects(people, buildings, stoneCircles, trees, plants));
     }
 
-    private static GameMap AddStoneCircles(GameMap map)
+    private static GameMap AddShamans(GameMap map)
     {
+        List<Person> people = new List<Person>();
         List<StoneCircle> stoneCircles = new List<StoneCircle>();
         foreach (StartPosition start in map.StartPositions)
         {
             int height = StoneCircleLeveler.ChooseHeight(map.Heightmap, start.Cell);
             stoneCircles.Add(new StoneCircle(start.Tribe, start.Cell, height));
+            people.Add(new Person(
+                PersonType.Shaman,
+                start.Tribe,
+                start.Cell.X * Heightmap.UnitsPerCell + Heightmap.UnitsPerCell / 2,
+                start.Cell.Y * Heightmap.UnitsPerCell + Heightmap.UnitsPerCell / 2,
+                heading: Person.HeadingUnitsPerTurn / 2));
         }
 
         MapObjects objects = map.Objects;
         return new GameMap(
             StoneCircleLeveler.Apply(map.Heightmap, stoneCircles, objects.Buildings),
             map.StartPositions,
-            new MapObjects(objects.Buildings, objects.Trees, stoneCircles));
+            new MapObjects(people, objects.Buildings, stoneCircles, objects.Trees, objects.Plants));
     }
 
     /// <summary>

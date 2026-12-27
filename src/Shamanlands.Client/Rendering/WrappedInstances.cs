@@ -25,17 +25,41 @@ internal static class WrappedInstances
     /// <summary>Adds the instances of a mesh that is used at many places to a node.</summary>
     public static void Add(Node3D parent, Mesh mesh, IReadOnlyList<Transform3D> transforms, int mapSize)
     {
+        Add(parent, CreateMultiMesh(mesh, transforms, customData: null), mapSize);
+    }
+
+    /// <summary>Adds the instances of a mesh with additional shader data for each instance to a node.</summary>
+    public static void Add(
+        Node3D parent, Mesh mesh, IReadOnlyList<Transform3D> transforms, IReadOnlyList<Color> customData, int mapSize)
+    {
+        Add(parent, CreateMultiMesh(mesh, transforms, customData), mapSize);
+    }
+
+    private static MultiMesh CreateMultiMesh(
+        Mesh mesh, IReadOnlyList<Transform3D> transforms, IReadOnlyList<Color>? customData)
+    {
+        // The formats can only be changed while there are no instances
         MultiMesh multiMesh = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+            UseCustomData = customData is not null,
             Mesh = mesh,
-            InstanceCount = transforms.Count,
         };
+        multiMesh.InstanceCount = transforms.Count;
         for (int i = 0; i < transforms.Count; i++)
         {
             multiMesh.SetInstanceTransform(i, transforms[i]);
+            if (customData is not null)
+            {
+                multiMesh.SetInstanceCustomData(i, customData[i]);
+            }
         }
 
+        return multiMesh;
+    }
+
+    private static void Add(Node3D parent, MultiMesh multiMesh, int mapSize)
+    {
         foreach (Vector3 offset in GetOffsets(mapSize))
         {
             parent.AddChild(new MultiMeshInstance3D

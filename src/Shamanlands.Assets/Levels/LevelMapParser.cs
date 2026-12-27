@@ -19,10 +19,10 @@ public static class LevelMapParser
     private const int SceneryAngleOffset = 10;
 
     private const byte PersonClass = 1;
-    private const byte ShamanModel = 7;
     private const byte BuildingClass = 2;
     private const byte SceneryClass = 5;
     private const byte LastTreeModel = 6;
+    private const byte LastPlantModel = 8;
 
     // 2048 units per turn
     private const int AngleUnitsPerQuarterTurn = 512;
@@ -39,7 +39,11 @@ public static class LevelMapParser
         }
 
         return new LevelMap(
-            ParseHeights(file.Data), ParseShamans(file.Data), ParseBuildings(file.Data), ParseTrees(file.Data));
+            ParseHeights(file.Data),
+            ParsePeople(file.Data),
+            ParseBuildings(file.Data),
+            ParseTrees(file.Data),
+            ParsePlants(file.Data));
     }
 
     private static int[] ParseHeights(ReadOnlySpan<byte> data)
@@ -59,22 +63,28 @@ public static class LevelMapParser
         return heights;
     }
 
-    private static List<ShamanSpawn> ParseShamans(ReadOnlySpan<byte> data)
+    private static List<PersonSpawn> ParsePeople(ReadOnlySpan<byte> data)
     {
-        List<ShamanSpawn> shamans = new List<ShamanSpawn>();
+        List<PersonSpawn> people = new List<PersonSpawn>();
         for (int i = 0; i < ObjectCount; i++)
         {
             ReadOnlySpan<byte> levelObject = data.Slice(ObjectsOffset + i * ObjectSize, ObjectSize);
-            if (levelObject[ClassOffset] == PersonClass && levelObject[ModelOffset] == ShamanModel)
+            if (levelObject[ClassOffset] == PersonClass)
             {
                 int x = BinaryPrimitives.ReadUInt16LittleEndian(levelObject[XOffset..]);
                 int y = BinaryPrimitives.ReadUInt16LittleEndian(levelObject[YOffset..]);
-                shamans.Add(new ShamanSpawn(levelObject[TribeOffset], x, (MapWidth - y) % MapWidth));
+                people.Add(new PersonSpawn(
+                    levelObject[ModelOffset], levelObject[TribeOffset], x, (MapWidth - y) % MapWidth));
             }
         }
 
-        shamans.Sort(CompareByTribe);
-        return shamans;
+        // A stable sort, so that people of the same tribe stay in the order of the file
+        return people.OrderBy(GetTribe).ToList();
+    }
+
+    private static int GetTribe(PersonSpawn person)
+    {
+        return person.Tribe;
     }
 
     private static List<BuildingSpawn> ParseBuildings(ReadOnlySpan<byte> data)
@@ -118,6 +128,22 @@ public static class LevelMapParser
         return trees;
     }
 
+    private static List<PlantSpawn> ParsePlants(ReadOnlySpan<byte> data)
+    {
+        List<PlantSpawn> plants = new List<PlantSpawn>();
+        for (int i = 0; i < ObjectCount; i++)
+        {
+            ReadOnlySpan<byte> levelObject = data.Slice(ObjectsOffset + i * ObjectSize, ObjectSize);
+            if (levelObject[ClassOffset] == SceneryClass &&
+                levelObject[ModelOffset] is > LastTreeModel and <= LastPlantModel)
+            {
+                plants.Add(new PlantSpawn(levelObject[ModelOffset], ParseColumn(levelObject), ParseRow(levelObject)));
+            }
+        }
+
+        return plants;
+    }
+
     private static int ParseColumn(ReadOnlySpan<byte> levelObject)
     {
         return BinaryPrimitives.ReadUInt16LittleEndian(levelObject[XOffset..]) / LevelMap.PositionUnitsPerCell;
@@ -132,10 +158,5 @@ public static class LevelMapParser
     private static int ParseRotation(ReadOnlySpan<byte> data)
     {
         return BinaryPrimitives.ReadUInt16LittleEndian(data) / AngleUnitsPerQuarterTurn % 4;
-    }
-
-    private static int CompareByTribe(ShamanSpawn left, ShamanSpawn right)
-    {
-        return left.Tribe.CompareTo(right.Tribe);
     }
 }

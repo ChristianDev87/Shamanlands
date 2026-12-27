@@ -1,5 +1,6 @@
 using Shamanlands.Core.Buildings;
 using Shamanlands.Core.MapGeneration;
+using Shamanlands.Core.People;
 using Shamanlands.Core.Scenery;
 using Shamanlands.Core.Terrain;
 
@@ -38,7 +39,7 @@ public sealed class TerrainShadingTests
 
         TerrainShading shading = new TerrainShading(
             CreatePeak(),
-            new MapObjects(new Building[] { building }, Array.Empty<Tree>(), Array.Empty<StoneCircle>()));
+            CreateObjects(new Building[] { building }, Array.Empty<StoneCircle>(), Array.Empty<Tree>()));
 
         Assert.Equal(128 + 96, shading.GetShade(new Cell(1, 0)));
         Assert.Equal(128, shading.GetShade(new Cell(1, 7)));
@@ -51,10 +52,15 @@ public sealed class TerrainShadingTests
         StoneCircle[] circles = { new StoneCircle(tribe: 0, new Cell(4, 4), height: 0) };
 
         TerrainShading shading = new TerrainShading(
-            CreateFlat(), new MapObjects(Array.Empty<Building>(), trees, circles));
+            CreateFlat(), CreateObjects(Array.Empty<Building>(), circles, trees));
 
         Assert.Equal(128 + 96, shading.GetShade(new Cell(6, 1)));
         Assert.Equal(128 + 64, shading.GetShade(new Cell(1, 5)));
+    }
+
+    private static MapObjects CreateObjects(Building[] buildings, StoneCircle[] circles, Tree[] trees)
+    {
+        return new MapObjects(Array.Empty<Person>(), buildings, circles, trees, Array.Empty<Plant>());
     }
 
     private static Heightmap CreateFlat()
