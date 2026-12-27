@@ -14,6 +14,8 @@ const float HEIGHT_STEPS_PER_CELL = 256.0;
 const float HEIGHT_OFFSET = 150.0;
 const float HEIGHT_DETAIL = 70.0;
 const float SHADE_DETAIL = 20.0;
+// High plateaus all use the same row, measured with a table in which each row had its own color
+const float MAX_HEIGHT_ROW = 1020.0;
 const float SLOPE_SCALE = 0.25;
 // The upper half of the cliff table contains glowing colors, not rock
 const float MAX_SLOPE = 31.0;
@@ -40,8 +42,8 @@ vec3 get_terrain_color(vec2 position, float detail) {
 	vec2 shading = sample_shading(position);
 	float shade = clamp(shading.x + sample_detail_gradient(position) * SHADE_DETAIL, 0.0, 254.99);
 	float slope = min(shading.y * SLOPE_SCALE, MAX_SLOPE);
-	float height = sample_height(position) * HEIGHT_STEPS_PER_CELL + HEIGHT_OFFSET + detail * HEIGHT_DETAIL;
-	height = clamp(height, 128.0, 1150.0);
+	float height = sample_height(position) * HEIGHT_STEPS_PER_CELL + HEIGHT_OFFSET;
+	height = clamp(min(height, MAX_HEIGHT_ROW) + detail * HEIGHT_DETAIL, 128.0, 1150.0);
 	ivec2 entry = ivec2(int(shade), int(height));
 	vec2 t = vec2(fract(shade), fract(height));
 	vec3 top = mix(lookup_color(entry, slope), lookup_color(entry + ivec2(1, 0), slope), t.x);
