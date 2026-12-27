@@ -22,6 +22,9 @@ public sealed class Heightmap
     /// <summary>Gets the grid that defines size and wrapping.</summary>
     public Grid Grid { get; }
 
+    /// <summary>Gets a number that changes whenever a height changes.</summary>
+    public int Version { get; private set; }
+
     /// <summary>Gets all heights in row-major order.</summary>
     public ReadOnlySpan<int> Heights
     {
@@ -35,6 +38,13 @@ public sealed class Heightmap
     public int GetHeight(Cell corner)
     {
         return _heights[Grid.GetIndex(corner)];
+    }
+
+    /// <summary>Changes the height of the upper left corner of a cell.</summary>
+    internal void SetHeight(Cell corner, int height)
+    {
+        _heights[Grid.GetIndex(corner)] = height;
+        Version++;
     }
 
     /// <summary>

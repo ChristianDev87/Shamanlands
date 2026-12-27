@@ -1,6 +1,7 @@
 using Godot;
 using Shamanlands.Assets.Sprites;
 using Shamanlands.Core.People;
+using Shamanlands.Core.Scenery;
 using Shamanlands.Core.Simulation;
 using Shamanlands.Core.Terrain;
 using Shamanlands.Game;
@@ -38,14 +39,20 @@ internal sealed class PersonRenderer
         World world = session.World;
         _people = world.People;
         _selection = session.Selection;
-        _surface = new TerrainSurface(world.Map.Heightmap);
-        _mapSize = world.Map.Heightmap.Grid.Size;
+        _surface = new TerrainSurface(world.Heightmap);
+        _mapSize = world.Heightmap.Grid.Size;
 
         SpriteAtlasBuilder atlas = new SpriteAtlasBuilder(loader);
         _animations = new PersonAnimationSet(loader, atlas);
         foreach (Person person in _people)
         {
-            _animations.Load(person);
+            _animations.Load(person.Type, person.Tribe);
+        }
+
+        foreach (StoneCircle circle in world.Map.Objects.StoneCircles)
+        {
+            // Wildmen inside the circle become braves
+            _animations.Load(PersonType.Brave, circle.Tribe);
         }
 
         ImageTexture texture = atlas.Build();

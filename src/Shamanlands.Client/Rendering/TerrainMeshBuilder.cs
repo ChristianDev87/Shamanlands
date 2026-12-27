@@ -24,18 +24,20 @@ internal sealed class TerrainMeshBuilder
         _material = material;
     }
 
-    /// <summary>Builds the chunk with the given upper left cell. The vertices are relative to this cell.</summary>
-    public ArrayMesh BuildChunk(Cell origin)
+    /// <summary>
+    /// Builds the chunk with the given upper left cell and replaces the content of the mesh. The vertices are relative to
+    /// this cell.
+    /// </summary>
+    public void BuildChunk(ArrayMesh mesh, Cell origin)
     {
         GodotArray surface = new GodotArray();
         surface.Resize((int)Mesh.ArrayType.Max);
         surface[(int)Mesh.ArrayType.Vertex] = CreateVertices(origin);
         surface[(int)Mesh.ArrayType.Index] = ChunkIndices;
 
-        ArrayMesh mesh = new ArrayMesh();
+        mesh.ClearSurfaces();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, surface);
         mesh.SurfaceSetMaterial(0, _material);
-        return mesh;
     }
 
     private Vector3[] CreateVertices(Cell origin)

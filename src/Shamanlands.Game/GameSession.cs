@@ -10,6 +10,7 @@ public sealed class GameSession
     /// <summary>Tribe of the player. In the original the player is always blue.</summary>
     public const int PlayerTribe = 0;
 
+    private readonly List<WorldEvent> _events = new List<WorldEvent>();
     private readonly FixedTimestep _timestep = new FixedTimestep(World.TicksPerSecond);
 
     /// <summary>Starts a new game.</summary>
@@ -42,6 +43,15 @@ public sealed class GameSession
         }
     }
 
+    /// <summary>Gets what happened in the ticks of the last frame.</summary>
+    public IReadOnlyList<WorldEvent> Events
+    {
+        get
+        {
+            return _events;
+        }
+    }
+
     /// <summary>Sends the selected people to a position in map units.</summary>
     public void SendSelection(int x, int y)
     {
@@ -62,10 +72,12 @@ public sealed class GameSession
     /// <summary>Advances the simulation by the time of a frame.</summary>
     public void Update(TimeSpan frameTime)
     {
+        _events.Clear();
         int tickCount = _timestep.Update(frameTime);
         for (int i = 0; i < tickCount; i++)
         {
             World.Tick();
+            _events.AddRange(World.Events);
         }
     }
 }

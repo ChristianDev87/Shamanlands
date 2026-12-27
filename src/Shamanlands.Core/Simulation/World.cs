@@ -2,6 +2,7 @@ using Shamanlands.Core.Common;
 using Shamanlands.Core.MapGeneration;
 using Shamanlands.Core.Navigation;
 using Shamanlands.Core.People;
+using Shamanlands.Core.Terrain;
 
 namespace Shamanlands.Core.Simulation;
 
@@ -19,14 +20,17 @@ public sealed class World
     private readonly GroupMovement _groupMovement;
     private readonly WildmanBehavior _wildmanBehavior;
     private readonly List<Person> _people = new List<Person>();
+    private readonly List<WorldEvent> _events = new List<WorldEvent>();
+    private readonly SummoningSystem _summoning;
     private readonly List<WalkCommand> _commands = new List<WalkCommand>();
 
     /// <summary>Initializes the world at tick zero.</summary>
     public World(GameMap map, ulong seed)
     {
         Map = map;
+        Heightmap = new Heightmap(map.Heightmap.Grid, map.Heightmap.Heights.ToArray());
         _random = new DeterministicRandom(seed);
-        _terrain = new WalkableTerrain(map.Heightmap, map.Objects.Buildings);
+        _terrain = new WalkableTerrain(Heightmap, map.Objects.Buildings);
         _movement = new MovementSystem(_terrain);
         _groupMovement = new GroupMovement(_terrain);
         _wildmanBehavior = new WildmanBehavior(_terrain, map.Objects.Trees, _movement, _random);
@@ -34,13 +38,27 @@ public sealed class World
         {
             AddPerson(placement);
         }
+
+        _summoning = new SummoningSystem(this, _terrain, _movement, _random);
     }
 
     /// <summary>Gets the number of ticks since the start.</summary>
     public int CurrentTick { get; private set; }
 
-    /// <summary>Gets the map.</summary>
+    /// <summary>Gets the initial state of the map.</summary>
     public GameMap Map { get; }
+
+    /// <summary>Gets the current terrain.</summary>
+    public Heightmap Heightmap { get; }
+
+    /// <summary>Gets what happened in the last tick.</summary>
+    public IReadOnlyList<WorldEvent> Events
+    {
+        get
+        {
+            return _events;
+        }
+    }
 
     /// <summary>Gets all people.</summary>
     public IReadOnlyList<Person> People
@@ -60,6 +78,8 @@ public sealed class World
     /// <summary>Advances the simulation by one tick.</summary>
     public void Tick()
     {
+        _events.Clear();
+
         // The order of the systems is part of the game rules
         foreach (WalkCommand command in _commands)
         {
@@ -67,6 +87,7 @@ public sealed class World
         }
 
         _commands.Clear();
+        _summoning.Tick(CurrentTick + 1);
         foreach (Person person in _people)
         {
             if (person.Type == PersonType.Wildman)
@@ -90,9 +111,10 @@ public sealed class World
             checksum.Add(person.X);
             checksum.Add(person.Y);
             checksum.Add((int)person.Activity);
+            checksum.Add(person.Tribe);
         }
 
-        foreach (int height in Map.Heightmap.Heights)
+        foreach (int height in Heightmap.Heights)
         {
             checksum.Add(height);
         }
@@ -103,7 +125,14 @@ public sealed class World
     /// <summary>Sends a person to a position. Returns <see langword="false"/> if there is no path.</summary>
     public bool WalkTo(Person person, int x, int y)
     {
+        _summoning.Release(person);
         return _movement.WalkTo(person, x, y);
+    }
+
+    /// <summary>Reports something that can be seen or heard.</summary>
+    internal void AddEvent(WorldEvent worldEvent)
+    {
+        _events.Add(worldEvent);
     }
 
     private void Execute(WalkCommand command)
@@ -111,9 +140,17 @@ public sealed class World
         List<Person> group = new List<Person>();
         foreach (int id in command.PersonIds)
         {
-            if (id >= 0 && id < _people.Count && _people[id].Tribe == command.Tribe && !group.Contains(_people[id]))
+            if (id < 0 || id >= _people.Count)
             {
-                group.Add(_people[id]);
+                continue;
+            }
+
+            Person person = _people[id];
+            bool isObeying = person.Tribe == command.Tribe && person.Activity != PersonActivity.Summoning;
+            if (isObeying && !group.Contains(person))
+            {
+                _summoning.Release(person);
+                group.Add(person);
             }
         }
 

@@ -79,6 +79,12 @@ internal sealed class WorldProjection
         return new ScreenPoint(position, projection.Y.Y / depth * size.Y / 2);
     }
 
+    /// <summary>Returns the distance between a position on the map and the camera target in cells.</summary>
+    public float GetDistanceToTarget(Vector2 mapPosition)
+    {
+        return GetDistanceToTarget(GetPoint(mapPosition, height: 0));
+    }
+
     /// <summary>Returns whether no hill hides a point above the ground.</summary>
     public bool IsVisible(Vector2 mapPosition, float height)
     {

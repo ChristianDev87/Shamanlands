@@ -1,7 +1,7 @@
 using Godot;
 using Shamanlands.Assets.Sprites;
-using Shamanlands.Core.MapGeneration;
 using Shamanlands.Core.Scenery;
+using Shamanlands.Core.Simulation;
 using Shamanlands.Game;
 
 namespace Shamanlands.Client.Rendering;
@@ -43,7 +43,7 @@ internal sealed class SpriteRenderer
         _window.AddChild(_spritesNode);
 
         _personRenderer = new PersonRenderer(_spritesNode, _materials, loader, session);
-        AddPlants(_spritesNode, session.World.Map, loader);
+        AddPlants(_spritesNode, session.World, loader);
     }
 
     /// <summary>Updates the people.</summary>
@@ -56,14 +56,14 @@ internal sealed class SpriteRenderer
         }
     }
 
-    private void AddPlants(Node3D parent, GameMap map, SpriteLoader loader)
+    private void AddPlants(Node3D parent, World world, SpriteLoader loader)
     {
-        TerrainSurface surface = new TerrainSurface(map.Heightmap);
+        TerrainSurface surface = new TerrainSurface(world.Heightmap);
         SpriteAtlasBuilder atlas = new SpriteAtlasBuilder(loader);
         Dictionary<int, int> cells = new Dictionary<int, int>();
         List<Transform3D> transforms = new List<Transform3D>();
         List<Color> customData = new List<Color>();
-        foreach (Plant plant in map.Objects.Plants)
+        foreach (Plant plant in world.Map.Objects.Plants)
         {
             if (!cells.TryGetValue(plant.Species, out int cell))
             {
@@ -81,7 +81,7 @@ internal sealed class SpriteRenderer
         {
             ArrayMesh mesh = new ArrayMesh();
             SpriteMeshFactory.AddSurface(mesh, _materials, "sprite", atlas.Build(), isDirectional: false);
-            WrappedInstances.Add(parent, mesh, transforms, customData, map.Heightmap.Grid.Size);
+            WrappedInstances.Add(parent, mesh, transforms, customData, world.Heightmap.Grid.Size);
         }
     }
 }

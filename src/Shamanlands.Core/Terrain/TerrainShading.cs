@@ -21,19 +21,11 @@ public sealed class TerrainShading
     private readonly Heightmap _heightmap;
     private readonly int[] _shadows;
 
-    /// <summary>Initializes the shading of a heightmap with the shadows of objects.</summary>
+    /// <summary>Initializes the shading of a heightmap with the shadows of buildings and trees.</summary>
     public TerrainShading(Heightmap heightmap, MapObjects objects)
     {
         _heightmap = heightmap;
         _shadows = new int[heightmap.Grid.CellCount];
-        foreach (StoneCircle circle in objects.StoneCircles)
-        {
-            foreach (Cell offset in StoneCircle.StoneOffsets)
-            {
-                SetShadow(circle.Center + offset, StoneShadow);
-            }
-        }
-
         foreach (Building building in objects.Buildings)
         {
             foreach (Cell cell in building.Placement.Cells)
@@ -46,6 +38,12 @@ public sealed class TerrainShading
         {
             SetShadow(tree.Cell, ObjectShadow);
         }
+    }
+
+    /// <summary>Adds the shadow of a stone that has risen from the ground.</summary>
+    public void AddStone(Cell cell)
+    {
+        SetShadow(cell, StoneShadow);
     }
 
     /// <summary>Returns the shade of a corner from 0 (bright) to 255 (dark). Flat terrain has 128.</summary>

@@ -17,19 +17,15 @@ internal sealed class PersonPicker
     private const float HeadHeight = 0.5f;
 
     private readonly WorldProjection _projection;
-    private readonly List<Person> _people = new List<Person>();
+    private readonly IReadOnlyList<Person> _people;
+    private readonly int _tribe;
 
     /// <summary>Initializes the picker for the people of a tribe.</summary>
     public PersonPicker(WorldProjection projection, IReadOnlyList<Person> people, int tribe)
     {
         _projection = projection;
-        foreach (Person person in people)
-        {
-            if (person.Tribe == tribe)
-            {
-                _people.Add(person);
-            }
-        }
+        _people = people;
+        _tribe = tribe;
     }
 
     /// <summary>Returns the person at a point of the screen, or <see langword="null"/>.</summary>
@@ -37,7 +33,7 @@ internal sealed class PersonPicker
     {
         Person? nearestPerson = null;
         float smallestDistance = 1;
-        foreach (Person person in _people)
+        foreach (Person person in FindOwnPeople())
         {
             ScreenPoint? center = _projection.Project(GetMapPosition(person), BodyCenter);
             if (center is null)
@@ -61,7 +57,7 @@ internal sealed class PersonPicker
     public List<Person> FindInside(Rect2 screenArea)
     {
         List<Person> people = new List<Person>();
-        foreach (Person person in _people)
+        foreach (Person person in FindOwnPeople())
         {
             ScreenPoint? center = _projection.Project(GetMapPosition(person), BodyCenter);
             if (center is not null && screenArea.HasPoint(center.Position) && IsVisible(person))
@@ -77,9 +73,23 @@ internal sealed class PersonPicker
     public List<Person> FindInside(GroundArea area)
     {
         List<Person> people = new List<Person>();
-        foreach (Person person in _people)
+        foreach (Person person in FindOwnPeople())
         {
             if (area.Contains(GetMapPosition(person)))
+            {
+                people.Add(person);
+            }
+        }
+
+        return people;
+    }
+
+    private List<Person> FindOwnPeople()
+    {
+        List<Person> people = new List<Person>();
+        foreach (Person person in _people)
+        {
+            if (person.Tribe == _tribe)
             {
                 people.Add(person);
             }

@@ -34,6 +34,14 @@ internal sealed class TerrainSurface
         return bottomRight + (1 - u) * (bottomLeft - bottomRight) + (1 - v) * (topRight - bottomRight);
     }
 
+    /// <summary>Returns the transform of an object in the center of a cell.</summary>
+    public Transform3D GetTransform(Cell cell, float angle)
+    {
+        float x = cell.X + 0.5f;
+        float z = cell.Y + 0.5f;
+        return new Transform3D(new Basis(Vector3.Up, angle), new Vector3(x, GetHeight(x, z), z));
+    }
+
     private float GetCornerHeight(Cell corner)
     {
         return (float)Math.Max(_heightmap.GetHeight(corner), 0) / Heightmap.UnitsPerCell;

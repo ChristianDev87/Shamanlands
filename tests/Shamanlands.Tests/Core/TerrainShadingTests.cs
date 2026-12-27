@@ -49,10 +49,10 @@ public sealed class TerrainShadingTests
     public void GetShade_TreeAndStone_DarkenTheirCells()
     {
         Tree[] trees = { new Tree(species: 0, new Cell(6, 0), rotation: 0) };
-        StoneCircle[] circles = { new StoneCircle(tribe: 0, new Cell(4, 4), height: 0) };
 
         TerrainShading shading = new TerrainShading(
-            CreateFlat(), CreateObjects(Array.Empty<Building>(), circles, trees));
+            CreateFlat(), CreateObjects(Array.Empty<Building>(), Array.Empty<StoneCircle>(), trees));
+        shading.AddStone(new Cell(1, 4));
 
         Assert.Equal(128 + 96, shading.GetShade(new Cell(6, 1)));
         Assert.Equal(128 + 64, shading.GetShade(new Cell(1, 5)));

@@ -14,7 +14,7 @@ public sealed class WalkCommandTests
         World world = CreateWorldWithGroup(TestWorlds.CreateFlatHeights(), Array.Empty<Building>());
 
         world.Enqueue(CreateCommand(world, tribe: 0, column: 20, row: 20));
-        Run(world, 250);
+        TestWorlds.Run(world, 250);
 
         HashSet<(int X, int Y)> places = new HashSet<(int X, int Y)>();
         foreach (Person person in world.People)
@@ -80,7 +80,7 @@ public sealed class WalkCommandTests
         World world = CreateWorldWithGroup(CreateHeightsWithLake(), Array.Empty<Building>());
 
         world.Enqueue(CreateCommand(world, tribe: 0, column: 16, row: 8));
-        Run(world, 250);
+        TestWorlds.Run(world, 250);
 
         foreach (Person person in world.People)
         {
@@ -102,7 +102,7 @@ public sealed class WalkCommandTests
         World world = CreateWorldWithGroup(TestWorlds.CreateFlatHeights(), new Building[] { building });
 
         world.Enqueue(CreateCommand(world, tribe: 0, column: 20, row: 20));
-        Run(world, 300);
+        TestWorlds.Run(world, 300);
 
         foreach (Person person in world.People)
         {
@@ -143,13 +143,5 @@ public sealed class WalkCommandTests
     {
         int[] ids = world.People.Select(person => person.Id).ToArray();
         return new WalkCommand(tribe, ids, TestWorlds.GetCenter(column), TestWorlds.GetCenter(row));
-    }
-
-    private static void Run(World world, int tickCount)
-    {
-        for (int i = 0; i < tickCount; i++)
-        {
-            world.Tick();
-        }
     }
 }
